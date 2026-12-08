@@ -3,20 +3,32 @@
 **Mata Kuliah:** Analisis Big Data  
 **Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
 **Nama Tim:** [Tuliskan Nama Tim]  
-**Topik / Judul Produk Data:** [Contoh: Dashboard Pemantauan Cuaca Ekstrem dan Kualitas Udara Indonesia]  
+**Topik / Judul Produk Data:** Dashboard Analitik Mobilitas Taksi Perkotaan (NYC Yellow Taxi 2024)
 
 ---
 
 ## 1. Problem Statement & Sasaran Pengguna (The Pitch)
 
 ### 1.1 Latar Belakang Masalah
-*Jelaskan permasalahan nyata atau kebutuhan analisis yang ingin diselesaikan melalui dashboard analitik ini. Mengapa data besar ini perlu disajikan secara interaktif?*
+Layanan transportasi kota menghasilkan jutaan catatan perjalanan setiap bulan. Data sebesar ini sulit dibaca
+dengan spreadsheet biasa, padahal di dalamnya ada pola penting: jam sibuk, wilayah dengan permintaan tertinggi,
+perubahan tarif, kebiasaan memberi tip, sampai perjalanan janggal (jarak nol, tarif negatif, durasi tidak wajar).
+
+Dataset NYC Taxi & Limousine Commission (TLC) dipilih karena terbuka, terdokumentasi, berformat Parquet, dan
+volumenya benar-benar "big data" (sekitar 3 juta baris per bulan). Dashboard interaktif membuat pola-pola tersebut
+bisa dieksplorasi cepat tanpa harus menulis kueri sendiri. Pendekatan yang sama bisa diterapkan ke data mobilitas
+kota di Indonesia (misalnya data ojek daring atau Transjakarta) jika data serupa tersedia.
 
 ### 1.2 Target Pengguna (Target Audience)
-*Siapa pengguna utama produk data ini? (Misal: analis meteorologi BMKG, pemangku kebijakan bencana daerah, pelaku logistik maritim, atau masyarakat umum).*
+- Perencana transportasi dan dinas perhubungan kota.
+- Operator armada taksi yang ingin menempatkan armada di zona dan jam paling ramai.
+- Analis data / mahasiswa yang mempelajari pola mobilitas perkotaan.
 
 ### 1.3 Nilai Tambah & Wawasan Utama
-*Wawasan atau keputusan apa yang bisa diambil oleh pengguna setelah berinteraksi dengan dashboard ini?*
+- Mengetahui **jam dan hari tersibuk** sehingga armada bisa dijadwalkan lebih efisien.
+- Mengetahui **zona penjemputan dan borough terpadat** serta rute favorit.
+- Memantau **tren pendapatan, tarif per mil, dan persentase tip** dari bulan ke bulan.
+- Mendeteksi **perjalanan anomali** (tarif atau durasi di luar kewajaran) dengan metode IQR.
 
 ---
 
@@ -24,57 +36,80 @@
 
 | Parameter | Keterangan |
 |-----------|------------|
-| **Nama Dataset** | [Nama Dataset, misal: BMKG Open Data / Satu Data Indonesia / E-Commerce] |
-| **Sumber Resmi** | [Tautan URL portal data] |
-| **Format Awal** | [CSV / Parquet / JSON API] |
-| **Ukuran Data** | [Minimal >500 MB atau >1 Juta Baris] |
-| **Dimensi Waktu / Temporal** | [Rentang tanggal data, misal: 2024–2026, frekuensi per menit/jam] |
-| **Fitur / Kolom Kunci** | [Sebutkan kolom-kolom analitik penting] |
+| **Nama Dataset** | NYC TLC Trip Record Data — Yellow Taxi |
+| **Sumber Resmi** | https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page |
+| **Format Awal** | Parquet (satu file per bulan) + CSV lookup zona (`taxi_zone_lookup.csv`) |
+| **Ukuran Data** | Januari–Juni 2024: ± 20 juta baris, ± 300 MB Parquet terkompresi (> 1 juta baris) |
+| **Dimensi Waktu / Temporal** | Januari 2024 – Juni 2024, granularitas per perjalanan (detik) |
+| **Fitur / Kolom Kunci** | `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `PULocationID`, `DOLocationID`, `trip_distance`, `fare_amount`, `tip_amount`, `total_amount`, `payment_type`, `passenger_count` |
+
+Rentang bulan bisa ditambah atau dikurangi lewat argumen skrip `scripts/download_data.py`.
 
 ---
 
 ## 3. Diagram Arsitektur Data & Aliran Informasi
 
-Gambarkan alur bagaimana data mengalir dari disk mentah hingga ke antarmuka pengguna:
-
 ```mermaid
 flowchart TD
-    A[Dataset Mentah >1M Baris Parquet/CSV] --> B[DuckDB In-Process Analytics Engine]
-    B -->|Filter & Agregasi Cepat| C[Polars LazyFrame Transformation]
-    C -->|Hasil Ringkas Terstruktur| D[Streamlit Caching Layer @st.cache_data]
-    D --> E[Interactive UI Controls: Sidebar Widgets & Date Pickers]
-    E --> F[Plotly Express / Altair Charts]
-    F --> G[HuggingFace Spaces Live Web App]
+    A[TLC Parquet bulanan + taxi_zone_lookup.csv] -->|scripts/download_data.py| B[data/raw/]
+    B -->|scripts/build_dataset.py| C[DuckDB: cleaning + join zona + kolom turunan]
+    C -->|COPY ... PARTITION_BY bulan| D[data/processed/trips/bulan=YYYY-MM/*.parquet]
+    D --> E[src/pipeline.py: view DuckDB di atas Parquet]
+    E -->|src/queries.py: agregasi SQL| F[Polars DataFrame ringkas]
+    F -->|src/transforms.py: MA, lag, IQR, pivot| G[Streamlit @st.cache_data]
+    G --> H[Sidebar Widgets: tanggal, borough, pembayaran]
+    H --> I[Plotly Express Charts]
+    I --> J[HuggingFace Spaces Live Web App]
 ```
+
+Prinsip utama: **data mentah tidak pernah dimuat utuh ke memori Streamlit**. DuckDB membaca Parquet langsung dari
+disk (dengan *projection & filter pushdown*), lalu hanya hasil agregasi yang berukuran kecil (puluhan sampai ribuan
+baris) yang dikirim ke Polars dan Streamlit.
 
 ---
 
 ## 4. Rencana Pemrosesan Data & Strategi Caching
 
 ### 4.1 Peran DuckDB (SQL Engine)
-- Bagaimana data dibaca? (Contoh: pembacaan langsung direktori file Parquet berpartisi temporal).
-- Operasi analitik berat apa yang didelegasikan ke DuckDB? (Contoh: `SUMMARIZE`, window function running total, agregasi bulanan/wilayah).
+- Membaca file Parquet mentah dengan `read_parquet('data/raw/yellow_tripdata_*.parquet')`.
+- **Cleaning** satu kali saat build: membuang perjalanan dengan jarak ≤ 0 atau > 100 mil, tarif ≤ 0 atau > 1.000 USD,
+  durasi ≤ 0 atau > 6 jam, dan tanggal di luar rentang bulan yang diunduh.
+- **Enrichment**: join dengan tabel zona (borough & nama zona untuk penjemputan/pengantaran), kolom turunan
+  `durasi_menit`, `jam`, `hari`, `bulan`, `tip_persen`, `tarif_per_mil`, `metode_bayar`.
+- Menyimpan hasil ke Parquet **berpartisi per bulan** (`PARTITION_BY (bulan)`), sehingga filter tanggal hanya
+  membaca partisi yang relevan.
+- Kueri analitik berat di `src/queries.py`: KPI ringkasan, agregasi harian/bulanan, heatmap jam × hari,
+  Top-N zona dan rute, distribusi metode pembayaran, statistik per borough (`QUANTILE_CONT`), dan
+  window function (running total pendapatan, ranking zona per bulan).
 
 ### 4.2 Peran Polars (Transformasi Data)
-- Operasi apa yang dilakukan di Polars? (Contoh: pembuatan fitur lag, moving average, dekomposisi temporal, atau pivoting).
+- Moving average 7 hari dan perubahan persentase (*lag* / *pct_change*) pada deret waktu harian.
+- Pivot jam × hari untuk heatmap.
+- Deteksi anomali berbasis IQR pada sampel perjalanan terfilter.
+- Konversi ke pandas hanya di tepi (saat diberikan ke Plotly).
 
 ### 4.3 Strategi Optimasi Memori & Caching Streamlit
-- Bagaimana mencegah aplikasi reload lambat saat pengguna mengubah filter? (Gunakan `@st.cache_data` pada fungsi kueri berat).
-- Batas memori cloud HuggingFace Spaces gratis adalah 16GB RAM; pastikan tidak menyimpan dataset mentah 1 juta baris langsung di memori Streamlit session state!
+- Koneksi DuckDB dibuat sekali dengan `@st.cache_resource`.
+- Setiap fungsi kueri dibungkus `@st.cache_data` dengan argumen filter (tanggal, borough, metode bayar) sebagai
+  kunci cache, sehingga kombinasi filter yang sama tidak dihitung ulang.
+- Tabel detail dan box plot memakai **sampel terbatas** (mis. `USING SAMPLE 50000 ROWS`), bukan seluruh data.
+- Batas memori DuckDB diset (`SET memory_limit='4GB'`) agar aman di HuggingFace Spaces gratis (16 GB RAM).
+- Tidak ada DataFrame mentah yang disimpan di `st.session_state`.
 
 ---
 
 ## 5. Rencana Tampilan Dashboard (Wireframe & Fitur UI)
 
 1. **Header & Key Metrics KPI:**
-   - 4 Kartu metrik ringkasan (Total data, rata-rata, rekor ekstrem, tren persentase).
+   - Total perjalanan, total pendapatan, rata-rata tarif per perjalanan, rata-rata persentase tip.
 2. **Filter Interaktif (Sidebar):**
-   - Pemilihan stasiun/wilayah, slider rentang tanggal, filter kategori.
+   - Slider rentang tanggal, pilihan borough penjemputan, pilihan metode pembayaran.
 3. **Panel Visualisasi Utama:**
-   - **Tab 1 — Tren Temporal:** Line chart interaktif dengan range slider dan moving average.
-   - **Tab 2 — Analisis Distribusi & Anomali:** Box plot dan deteksi pencilan.
-   - **Tab 3 — Peta Wilayah / Spasial:** Choropleth map sebaran provinsi atau scatter map koordinat stasiun.
-   - **Tab 4 — Tabel Data Detail:** Tampilan cuplikan data terfilter dengan opsi download ringkasan CSV.
+   - **Tab 1 — Tren Temporal:** line chart perjalanan & pendapatan harian + moving average 7 hari, heatmap jam × hari.
+   - **Tab 2 — Distribusi & Anomali:** box plot tarif/durasi per borough, histogram jarak, tabel pencilan IQR.
+   - **Tab 3 — Peta Wilayah / Spasial:** Top-N zona penjemputan, rute terpopuler, bar chart per borough
+     (opsional: choropleth zona taksi dengan GeoJSON resmi TLC).
+   - **Tab 4 — Tabel Data Detail:** cuplikan data terfilter dengan tombol unduh ringkasan CSV.
 
 ---
 
@@ -82,6 +117,6 @@ flowchart TD
 
 | Anggota Tim | Tanggung Jawab Utama di Phase 1 - 4 |
 |-------------|-------------------------------------|
-| Mahasiswa 1 | Desain arsitektur, data pipeline, dan integrasi Dockerfile |
-| Mahasiswa 2 | Penyusunan kueri analitik DuckDB dan optimasi partisi Parquet |
-| Mahasiswa 3 | Desain antarmuka Streamlit, visualisasi Plotly, dan deployment ke HF Spaces |
+| [Anggota 1] | Desain arsitektur, data pipeline (`scripts/`, `src/pipeline.py`), dan integrasi Dockerfile |
+| [Anggota 2] | Penyusunan kueri analitik DuckDB (`src/queries.py`) dan optimasi partisi Parquet |
+| [Anggota 3] | Desain antarmuka Streamlit, visualisasi Plotly, dan deployment ke HF Spaces |
