@@ -1,5 +1,7 @@
 """Transformasi Polars di atas hasil agregasi DuckDB (data sudah kecil, jadi cepat)."""
 
+from __future__ import annotations
+
 import polars as pl
 
 NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]

@@ -7,6 +7,8 @@ Contoh:
     python scripts/build_dataset.py
 """
 
+from __future__ import annotations
+
 import argparse
 import shutil
 import sys

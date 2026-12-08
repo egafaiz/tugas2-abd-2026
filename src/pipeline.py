@@ -7,6 +7,8 @@ Di Streamlit, bungkus `buat_koneksi` dengan `@st.cache_resource` agar koneksi di
         return buat_koneksi()
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 
 import duckdb

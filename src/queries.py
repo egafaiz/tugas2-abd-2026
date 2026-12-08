@@ -4,6 +4,8 @@ Semua fungsi menerima `Filter` yang sama sehingga hasilnya konsisten dengan widg
 dan nilai filter dikirim sebagai parameter (bukan disambung ke string SQL).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any

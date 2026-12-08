@@ -5,6 +5,8 @@ Contoh:
     python scripts/download_data.py --start 2024-01 --end 2024-03
 """
 
+from __future__ import annotations
+
 import argparse
 import sys
 import urllib.request

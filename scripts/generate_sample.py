@@ -7,6 +7,8 @@ Contoh:
     python scripts/generate_sample.py --rows 1000000 --months 2024-01 2024-02
 """
 
+from __future__ import annotations
+
 import argparse
 from datetime import datetime
 from pathlib import Path
