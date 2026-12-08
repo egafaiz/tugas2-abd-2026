@@ -99,6 +99,15 @@ Identitas lengkap (nama, NIM, akun GitHub) dicantumkan di [`identitas.md`](ident
 
 ## Prasyarat dan Menjalankan Dashboard Secara Lokal
 
+### 0. Menyiapkan Dataset (wajib sekali di awal)
+```bash
+pip install -r requirements.txt
+python scripts/download_data.py      # unduh Parquet NYC Yellow Taxi 2024-01 s.d. 2024-06 ke data/raw/
+python scripts/build_dataset.py      # cleaning + join zona, simpan Parquet berpartisi ke data/processed/
+```
+Tanpa internet, jalankan `python scripts/generate_sample.py` (data sintetis berskema sama) sebelum `build_dataset.py`.
+Detail dataset dan skema kolom ada di [`data/README.md`](data/README.md).
+
 ### 1. Menjalankan Langsung dengan Python (Lokal)
 ```bash
 pip install -r requirements.txt
@@ -125,8 +134,14 @@ docker run -p 8501:8501 bigdata-dashboard
 │   └── README.md                # Petunjuk pengunduhan dataset besar
 ├── docs/
 │   └── architecture.md          # Dokumen Pitch & Arsitektur Data Product (Phase 1)
+├── scripts/
+│   ├── download_data.py         # Unduh data mentah TLC ke data/raw/
+│   ├── generate_sample.py       # Data sintetis untuk uji coba offline
+│   └── build_dataset.py         # Cleaning DuckDB → Parquet berpartisi per bulan
 ├── src/
-│   └── queries.py               # Modul kueri DuckDB dan transformasi Polars
+│   ├── pipeline.py              # Koneksi DuckDB + view `trips` dan `zones`
+│   ├── queries.py               # Kueri analitik DuckDB (KPI, tren, zona, distribusi)
+│   └── transforms.py            # Transformasi Polars (moving average, lag, pivot, IQR)
 ├── app.py                       # Skrip utama aplikasi Streamlit
 ├── Dockerfile                   # Konfigurasi container
 ├── identitas.md                 # Nama, NIM, dan akun GitHub anggota

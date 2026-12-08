@@ -1,155 +1,288 @@
-from typing import List, Optional
+"""Kueri analitik DuckDB untuk dashboard taksi. Setiap fungsi mengembalikan Polars DataFrame ringkas.
+
+Semua fungsi menerima `Filter` yang sama sehingga hasilnya konsisten dengan widget sidebar,
+dan nilai filter dikirim sebagai parameter (bukan disambung ke string SQL).
+"""
+
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
 import duckdb
 import polars as pl
 
 
-def _execute_to_polars(con: duckdb.DuckDBPyConnection, sql: str) -> pl.DataFrame:
-    """Helper konversi kueri SQL DuckDB ke Polars DataFrame yang kompatibel lintas versi DuckDB."""
-    try:
-        return con.sql(sql).pl()
-    except (AttributeError, Exception):
-        return pl.from_arrow(con.execute(sql).arrow())
+@dataclass(frozen=True)
+class Filter:
+    """Kriteria filter dashboard. List kosong berarti 'semua'.
 
-
-def query_ringkasan_wilayah(con: duckdb.DuckDBPyConnection, table_name: str = "transaksi") -> pl.DataFrame:
-    """Melakukan agregasi metrik data berdasarkan wilayah menggunakan DuckDB in-process.
-
-    Args:
-        con: Koneksi database DuckDB aktif.
-        table_name: Nama tabel atau path file Parquet.
-
-    Returns:
-        pl.DataFrame: DataFrame Polars berisi ringkasan agregasi per wilayah.
+    `frozen=True` + tuple membuat objek ini hashable, sehingga bisa dipakai sebagai
+    kunci `@st.cache_data`.
     """
+
+    tanggal_awal: date | None = None
+    tanggal_akhir: date | None = None
+    borough: tuple[str, ...] = field(default_factory=tuple)
+    metode_bayar: tuple[str, ...] = field(default_factory=tuple)
+
+    def ke_sql(self) -> tuple[str, dict[str, Any]]:
+        """Menghasilkan klausa WHERE dan parameter bernama untuk DuckDB."""
+        kondisi, param = ["1 = 1"], {}
+        if self.tanggal_awal:
+            kondisi.append("tanggal >= $tgl_awal")
+            # bulan ikut difilter agar DuckDB bisa melewati partisi yang tidak relevan
+            kondisi.append("bulan >= $bln_awal")
+            param["tgl_awal"] = self.tanggal_awal
+            param["bln_awal"] = self.tanggal_awal.strftime("%Y-%m")
+        if self.tanggal_akhir:
+            kondisi.append("tanggal <= $tgl_akhir")
+            kondisi.append("bulan <= $bln_akhir")
+            param["tgl_akhir"] = self.tanggal_akhir
+            param["bln_akhir"] = self.tanggal_akhir.strftime("%Y-%m")
+        if self.borough:
+            kondisi.append("list_contains($borough, pu_borough)")
+            param["borough"] = list(self.borough)
+        if self.metode_bayar:
+            kondisi.append("list_contains($metode, metode_bayar)")
+            param["metode"] = list(self.metode_bayar)
+        return " AND ".join(kondisi), param
+
+
+SEMUA = Filter()
+
+
+def _ke_polars(con: duckdb.DuckDBPyConnection, sql: str, param: dict[str, Any] | None = None) -> pl.DataFrame:
+    """Menjalankan SQL berparameter dan mengembalikan Polars DataFrame.
+
+    Memakai `con.sql(..., params=...)` karena API ini tersedia di DuckDB 1.x maupun 2.x.
+    """
+    return con.sql(sql, params=param or {}).pl()
+
+
+# ---------------------------------------------------------------------------
+# Metadata untuk widget sidebar
+# ---------------------------------------------------------------------------
+
+def rentang_tanggal(con: duckdb.DuckDBPyConnection) -> tuple[date, date]:
+    """Tanggal paling awal dan paling akhir di dataset (untuk slider tanggal)."""
+    return con.execute("SELECT MIN(tanggal), MAX(tanggal) FROM trips").fetchone()
+
+
+def daftar_borough(con: duckdb.DuckDBPyConnection) -> list[str]:
+    return [r[0] for r in con.execute("SELECT DISTINCT pu_borough FROM trips ORDER BY 1").fetchall()]
+
+
+def daftar_metode_bayar(con: duckdb.DuckDBPyConnection) -> list[str]:
+    return [r[0] for r in con.execute("SELECT DISTINCT metode_bayar FROM trips ORDER BY 1").fetchall()]
+
+
+# ---------------------------------------------------------------------------
+# KPI & ringkasan
+# ---------------------------------------------------------------------------
+
+def query_kpi(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> dict[str, float]:
+    """Empat angka KPI utama + beberapa angka pendukung."""
+    where, param = f.ke_sql()
     sql = f"""
         SELECT
-            wilayah,
-            COUNT(*) AS total_transaksi,
-            ROUND(AVG(nilai_metrik), 2) AS rata_rata_metrik,
-            ROUND(MIN(nilai_metrik), 2) AS nilai_minimum,
-            ROUND(MAX(nilai_metrik), 2) AS nilai_maksimum,
-            ROUND(SUM(nilai_metrik), 2) AS total_metrik
-        FROM {table_name}
-        GROUP BY wilayah
-        ORDER BY total_transaksi DESC;
+            COUNT(*)                         AS total_perjalanan,
+            COALESCE(SUM(total), 0)          AS total_pendapatan,
+            COALESCE(AVG(tarif), 0)          AS rata_tarif,
+            COALESCE(AVG(tip_persen) FILTER (WHERE metode_bayar = 'Kartu Kredit'), 0) AS rata_tip_persen,
+            COALESCE(AVG(jarak_mil), 0)      AS rata_jarak,
+            COALESCE(AVG(durasi_menit), 0)   AS rata_durasi,
+            COALESCE(MAX(total), 0)          AS rekor_total
+        FROM trips WHERE {where}
     """
-    return _execute_to_polars(con, sql)
+    return _ke_polars(con, sql, param).row(0, named=True)
 
 
-def query_agregasi_temporal(
-    con: duckdb.DuckDBPyConnection,
-    table_name: str = "transaksi",
-    time_col: str = "tanggal",
-    interval: str = "1 DAY"
-) -> pl.DataFrame:
-    """Melakukan windowing agregasi waktu menggunakan DuckDB.
-
-    Args:
-        con: Koneksi DuckDB aktif.
-        table_name: Nama tabel atau file Parquet.
-        time_col: Nama kolom bertipe tanggal/waktu.
-        interval: Interval truncating waktu (misal '1 DAY', '1 MONTH').
-
-    Returns:
-        pl.DataFrame: Deret waktu hasil agregasi.
-    """
+def query_ringkasan_borough(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
+    """Statistik per borough penjemputan, termasuk median dan persentil 90 (QUANTILE_CONT)."""
+    where, param = f.ke_sql()
     sql = f"""
         SELECT
-            date_trunc('{interval.split()[-1].lower()}', {time_col}) AS periode_waktu,
-            COUNT(*) AS volume,
-            ROUND(AVG(nilai_metrik), 2) AS rata_nilai,
-            ROUND(SUM(nilai_metrik), 2) AS total_nilai
-        FROM {table_name}
+            pu_borough                                   AS borough,
+            COUNT(*)                                     AS perjalanan,
+            ROUND(SUM(total), 2)                         AS pendapatan,
+            ROUND(AVG(tarif), 2)                         AS rata_tarif,
+            ROUND(QUANTILE_CONT(tarif, 0.5), 2)          AS median_tarif,
+            ROUND(QUANTILE_CONT(tarif, 0.9), 2)          AS p90_tarif,
+            ROUND(AVG(jarak_mil), 2)                     AS rata_jarak,
+            ROUND(AVG(durasi_menit), 2)                  AS rata_durasi,
+            ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS persen_perjalanan
+        FROM trips WHERE {where}
         GROUP BY 1
-        ORDER BY 1 ASC;
+        ORDER BY perjalanan DESC
     """
-    return _execute_to_polars(con, sql)
+    return _ke_polars(con, sql, param)
 
 
-def query_distribusi_kategori(con: duckdb.DuckDBPyConnection, table_name: str = "transaksi") -> pl.DataFrame:
-    """Menghitung sebaran frekuensi dan kontribusi persentase per kategori data."""
+# ---------------------------------------------------------------------------
+# Temporal
+# ---------------------------------------------------------------------------
+
+def query_tren_harian(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
+    """Jumlah perjalanan & pendapatan per hari, plus running total pendapatan (window function)."""
+    where, param = f.ke_sql()
     sql = f"""
-        WITH hitung_total AS (
-            SELECT COUNT(*) AS grand_total FROM {table_name}
+        SELECT
+            tanggal,
+            COUNT(*)                AS perjalanan,
+            ROUND(SUM(total), 2)    AS pendapatan,
+            ROUND(AVG(tarif), 2)    AS rata_tarif,
+            ROUND(SUM(SUM(total)) OVER (ORDER BY tanggal), 2) AS pendapatan_kumulatif
+        FROM trips WHERE {where}
+        GROUP BY tanggal
+        ORDER BY tanggal
+    """
+    return _ke_polars(con, sql, param)
+
+
+def query_tren_bulanan(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
+    """Ringkasan per bulan + pertumbuhan dibanding bulan sebelumnya (LAG)."""
+    where, param = f.ke_sql()
+    sql = f"""
+        WITH per_bulan AS (
+            SELECT bulan, COUNT(*) AS perjalanan, SUM(total) AS pendapatan
+            FROM trips WHERE {where}
+            GROUP BY bulan
         )
         SELECT
-            t.kategori,
-            COUNT(*) AS jumlah_item,
-            ROUND(COUNT(*) * 100.0 / h.grand_total, 2) AS persentase_kontribusi,
-            ROUND(AVG(t.nilai_metrik), 2) AS rata_rata
-        FROM {table_name} t, hitung_total h
-        GROUP BY t.kategori, h.grand_total
-        ORDER BY jumlah_item DESC;
+            bulan,
+            perjalanan,
+            ROUND(pendapatan, 2) AS pendapatan,
+            ROUND(100.0 * (perjalanan - LAG(perjalanan) OVER w) / LAG(perjalanan) OVER w, 2)
+                AS pertumbuhan_perjalanan_persen
+        FROM per_bulan
+        WINDOW w AS (ORDER BY bulan)
+        ORDER BY bulan
     """
-    return _execute_to_polars(con, sql)
+    return _ke_polars(con, sql, param)
 
 
-def query_top_n(
-    con: duckdb.DuckDBPyConnection,
-    table_name: str = "transaksi",
-    group_col: str = "wilayah",
-    metric_col: str = "nilai_metrik",
-    n: int = 10
-) -> pl.DataFrame:
-    """Mengambil Top-N grup berdasarkan jumlah agregat tertentu."""
+def query_jam_hari(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
+    """Jumlah perjalanan per (hari, jam) dalam format panjang; pivot ke heatmap di transforms.py."""
+    where, param = f.ke_sql()
+    sql = f"""
+        SELECT hari, jam, COUNT(*) AS perjalanan, ROUND(AVG(durasi_menit), 2) AS rata_durasi
+        FROM trips WHERE {where}
+        GROUP BY hari, jam
+        ORDER BY hari, jam
+    """
+    return _ke_polars(con, sql, param)
+
+
+# ---------------------------------------------------------------------------
+# Spasial / zona
+# ---------------------------------------------------------------------------
+
+def query_top_zona(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA, n: int = 10) -> pl.DataFrame:
+    """Top-N zona penjemputan berdasarkan jumlah perjalanan."""
+    where, param = f.ke_sql()
     sql = f"""
         SELECT
-            {group_col},
-            COUNT(*) AS total_frekuensi,
-            ROUND(SUM({metric_col}), 2) AS akumulasi_metrik
-        FROM {table_name}
-        GROUP BY {group_col}
-        ORDER BY akumulasi_metrik DESC
-        LIMIT {n};
+            pu_location_id AS location_id,
+            pu_zone        AS zona,
+            pu_borough     AS borough,
+            COUNT(*)       AS perjalanan,
+            ROUND(SUM(total), 2) AS pendapatan,
+            ROUND(AVG(tip_persen), 2) AS rata_tip_persen
+        FROM trips WHERE {where}
+        GROUP BY ALL
+        ORDER BY perjalanan DESC
+        LIMIT $n
     """
-    return _execute_to_polars(con, sql)
+    return _ke_polars(con, sql, {**param, "n": n})
 
 
+def query_top_rute(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA, n: int = 10) -> pl.DataFrame:
+    """Top-N pasangan zona asal → tujuan."""
+    where, param = f.ke_sql()
+    sql = f"""
+        SELECT
+            pu_zone || ' → ' || do_zone AS rute,
+            pu_borough, do_borough,
+            COUNT(*)                     AS perjalanan,
+            ROUND(AVG(durasi_menit), 1)  AS rata_durasi,
+            ROUND(AVG(tarif), 2)         AS rata_tarif
+        FROM trips WHERE {where}
+        GROUP BY ALL
+        ORDER BY perjalanan DESC
+        LIMIT $n
+    """
+    return _ke_polars(con, sql, {**param, "n": n})
 
-def hitung_moving_average_polars(
-    df: pl.DataFrame,
-    col_name: str = "rata_nilai",
-    window_size: int = 7
+
+def query_ranking_zona_bulanan(
+    con: duckdb.DuckDBPyConnection, f: Filter = SEMUA, n: int = 5
 ) -> pl.DataFrame:
-    """Menghitung rata-rata bergerak (moving average) menggunakan Polars Expressions.
-
-    Args:
-        df: DataFrame input dengan kolom terurut.
-        col_name: Nama kolom numerik target.
-        window_size: Ukuran jendela geser (misal 7 hari).
-
-    Returns:
-        pl.DataFrame: DataFrame dengan kolom baru berisi nilai moving average.
+    """Top-N zona per bulan menggunakan window function RANK() + QUALIFY."""
+    where, param = f.ke_sql()
+    sql = f"""
+        SELECT
+            bulan, pu_zone AS zona, COUNT(*) AS perjalanan,
+            RANK() OVER (PARTITION BY bulan ORDER BY COUNT(*) DESC) AS peringkat
+        FROM trips WHERE {where}
+        GROUP BY bulan, pu_zone
+        QUALIFY peringkat <= $n
+        ORDER BY bulan, peringkat
     """
-    return df.with_columns(
-        pl.col(col_name)
-        .rolling_mean(window_size=window_size)
-        .round(2)
-        .alias(f"ma_{window_size}d")
-    )
+    return _ke_polars(con, sql, {**param, "n": n})
 
 
-def deteksi_anomali_iqr_polars(
-    df: pl.DataFrame,
-    col_name: str = "nilai_metrik",
-    multiplier: float = 1.5
+# ---------------------------------------------------------------------------
+# Distribusi & data detail
+# ---------------------------------------------------------------------------
+
+def query_metode_bayar(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
+    """Komposisi metode pembayaran beserta kontribusi persentase."""
+    where, param = f.ke_sql()
+    sql = f"""
+        SELECT
+            metode_bayar,
+            COUNT(*) AS perjalanan,
+            ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS persen,
+            ROUND(AVG(tip), 2) AS rata_tip
+        FROM trips WHERE {where}
+        GROUP BY 1
+        ORDER BY perjalanan DESC
+    """
+    return _ke_polars(con, sql, param)
+
+
+def query_histogram_jarak(
+    con: duckdb.DuckDBPyConnection, f: Filter = SEMUA, lebar_bin: float = 1.0, maks: float = 30.0
 ) -> pl.DataFrame:
-    """Mendeteksi data pencilan (outlier) menggunakan metode Interquartile Range (IQR) di Polars.
-
-    Args:
-        df: DataFrame input.
-        col_name: Nama kolom numerik.
-        multiplier: Faktor pengali IQR (default 1.5).
-
-    Returns:
-        pl.DataFrame: DataFrame dengan kolom boolean 'is_outlier'.
+    """Histogram jarak dihitung di DuckDB, jadi hanya ±30 baris yang dikirim ke UI."""
+    where, param = f.ke_sql()
+    sql = f"""
+        SELECT
+            FLOOR(LEAST(jarak_mil, $maks) / $lebar) * $lebar AS bin_mil,
+            COUNT(*) AS perjalanan
+        FROM trips WHERE {where}
+        GROUP BY 1
+        ORDER BY 1
     """
-    q1 = df[col_name].quantile(0.25)
-    q3 = df[col_name].quantile(0.75)
-    iqr = q3 - q1
-    lower_bound = q1 - (multiplier * iqr)
-    upper_bound = q3 + (multiplier * iqr)
+    return _ke_polars(con, sql, {**param, "lebar": lebar_bin, "maks": maks})
 
-    return df.with_columns(
-        ((pl.col(col_name) < lower_bound) | (pl.col(col_name) > upper_bound)).alias("is_outlier")
-    )
+
+def query_sampel(
+    con: duckdb.DuckDBPyConnection, f: Filter = SEMUA, n: int = 50_000, seed: int = 42
+) -> pl.DataFrame:
+    """Sampel acak perjalanan terfilter untuk box plot, deteksi anomali, dan tabel detail.
+
+    Memakai reservoir sampling sehingga memori tetap kecil walau data puluhan juta baris.
+    """
+    where, param = f.ke_sql()
+    # Sampling dilakukan SETELAH filter (subkueri), karena USING SAMPLE pada FROM
+    # akan mengambil sampel sebelum WHERE dijalankan.
+    sql = f"""
+        SELECT * FROM (
+            SELECT pickup_ts, pu_borough, pu_zone, do_borough, do_zone, penumpang,
+                   jarak_mil, durasi_menit, tarif, tip, total, tip_persen, tarif_per_mil, metode_bayar
+            FROM trips WHERE {where}
+        ) AS terfilter
+        USING SAMPLE reservoir({int(n)} ROWS) REPEATABLE ({int(seed)})
+    """
+    return _ke_polars(con, sql, param)
