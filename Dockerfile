@@ -16,4 +16,6 @@ EXPOSE 8501
 
 HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health || exit 1
 
-ENTRYPOINT ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# scripts/start_space.py menyiapkan dataset bila belum ada (default: sampel sintetis),
+# lalu menjalankan Streamlit di port 8501. Set DATA_MODE=full untuk data resmi 6 bulan.
+ENTRYPOINT ["python", "scripts/start_space.py"]
