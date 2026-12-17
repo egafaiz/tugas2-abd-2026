@@ -39,6 +39,27 @@ python scripts/generate_sample.py --rows 1000000
 python scripts/build_dataset.py
 ```
 
+## Menyimpan Dataset untuk Dashboard Live (HuggingFace Datasets)
+
+Dashboard Streamlit Community Cloud tidak memakai `Dockerfile` dan tidak membaca folder
+lokal. Unggah hasil build ke HuggingFace Datasets (gratis), lalu set `HF_DATASET`:
+
+```bash
+pip install -U huggingface_hub
+hf auth login                                   # token tipe Write
+hf upload USERNAME_HF/nyc-taxi-2024 data/processed . --repo-type dataset
+```
+
+Di laptop:
+
+```powershell
+$env:HF_DATASET = "USERNAME_HF/nyc-taxi-2024"
+streamlit run app.py
+```
+
+Di Streamlit Community Cloud, isi `HF_DATASET = "USERNAME_HF/nyc-taxi-2024"` pada
+**Advanced settings → Secrets**. Panduan lengkap: [`docs/deploy_streamlit_cloud.md`](../docs/deploy_streamlit_cloud.md).
+
 Struktur folder setelah semua langkah dijalankan:
 
 ```text

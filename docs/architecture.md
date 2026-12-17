@@ -54,12 +54,14 @@ flowchart TD
     A[TLC Parquet bulanan + taxi_zone_lookup.csv] -->|scripts/download_data.py| B[data/raw/]
     B -->|scripts/build_dataset.py| C[DuckDB: cleaning + join zona + kolom turunan]
     C -->|COPY ... PARTITION_BY bulan| D[data/processed/trips/bulan=YYYY-MM/*.parquet]
-    D --> E[src/pipeline.py: view DuckDB di atas Parquet]
+    D -->|hf upload| D2[HuggingFace Datasets]
+    D --> E[src/pipeline.py: view DuckDB di atas Parquet lokal]
+    D2 -->|hf://datasets/...| E
     E -->|src/queries.py: agregasi SQL| F[Polars DataFrame ringkas]
     F -->|src/transforms.py: MA, lag, IQR, pivot| G[Streamlit @st.cache_data]
     G --> H[Sidebar Widgets: tanggal, borough, pembayaran]
     H --> I[Plotly Express Charts]
-    I --> J[HuggingFace Spaces Live Web App]
+    I --> J[Streamlit Community Cloud Live Web App]
 ```
 
 Prinsip utama: **data mentah tidak pernah dimuat utuh ke memori Streamlit**. DuckDB membaca Parquet langsung dari

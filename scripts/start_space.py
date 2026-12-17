@@ -1,19 +1,22 @@
-"""Entrypoint container Streamlit untuk lokal (Docker) maupun HuggingFace Spaces.
+"""Entrypoint container Streamlit untuk uji lokal dengan Docker.
 
-Karena data besar tidak pernah di-commit ke repositori, container menyiapkan dataset
-secara otomatis saat start bila `data/processed/` belum ada:
+Deploy utama tugas ini memakai Streamlit Community Cloud (tanpa Docker) dan data
+dibaca dari HuggingFace Datasets lewat environment variable `HF_DATASET`. Container
+ini tetap disediakan sebagai bukti aplikasi bisa berjalan di mana pun.
+
+Bila `HF_DATASET` diisi, container tidak perlu menyiapkan data lokal. Bila tidak,
+dataset disiapkan otomatis saat start:
 
 - `DATA_MODE=sample` (default): buat data sintetis lalu jalankan `build_dataset.py`.
-  Cocok untuk staging dan deployment cepat.
 - `DATA_MODE=full`: unduh 6 bulan data resmi NYC TLC lalu jalankan `build_dataset.py`.
-  Cocok untuk production (butuh waktu unduh + build lebih lama).
 
 Variabel lingkungan yang didukung:
-    DATA_MODE=sample|full      mode penyiapan data (default: sample)
-    SAMPLE_ROWS=300000         jumlah baris sintetis (mode sample)
-    START_MONTH=2024-01        bulan awal unduhan (mode full)
-    END_MONTH=2024-06          bulan akhir unduhan (mode full)
-    PORT=8501                  port Streamlit
+    HF_DATASET=user/nama-dataset  baca langsung dari HuggingFace Datasets
+    DATA_MODE=sample|full         mode penyiapan data lokal (default: sample)
+    SAMPLE_ROWS=300000            jumlah baris sintetis (mode sample)
+    START_MONTH=2024-01           bulan awal unduhan (mode full)
+    END_MONTH=2024-06             bulan akhir unduhan (mode full)
+    PORT=8501                     port Streamlit
 """
 
 from __future__ import annotations
@@ -28,6 +31,8 @@ PROCESSED = ROOT / "data" / "processed"
 
 
 def dataset_siap() -> bool:
+    if os.environ.get("HF_DATASET", "").strip():
+        return True
     return (PROCESSED / "trips").is_dir() and (PROCESSED / "zones.parquet").exists()
 
 
@@ -38,7 +43,10 @@ def jalankan(args: list[str]) -> None:
 
 def siapkan_data() -> None:
     if dataset_siap():
-        print("[start_space] dataset sudah tersedia, lewati penyiapan data.", flush=True)
+        if os.environ.get("HF_DATASET", "").strip():
+            print("[start_space] HF_DATASET diisi, data dibaca dari HuggingFace.", flush=True)
+        else:
+            print("[start_space] dataset lokal sudah tersedia, lewati penyiapan data.", flush=True)
         return
 
     mode = os.environ.get("DATA_MODE", "sample").strip().lower()

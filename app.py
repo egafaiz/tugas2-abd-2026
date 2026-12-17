@@ -11,6 +11,7 @@ Menjalankan:
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.pipeline import buat_koneksi, dataset_tersedia
+from src.pipeline import HF_DATASET_ENV, buat_koneksi, sumber_data
 from src.queries import (
     Filter,
     daftar_borough,
@@ -152,22 +153,39 @@ st.markdown(
     "Sumber: NYC TLC Trip Record Data (Januari–Juni 2024)"
 )
 
-if not dataset_tersedia():
+# Di Streamlit Community Cloud, konfigurasi non-rahasia bisa disimpan di Secrets.
+try:
+    hf_dari_secrets = str(st.secrets.get(HF_DATASET_ENV, "") or "").strip()
+except Exception:
+    hf_dari_secrets = ""
+if hf_dari_secrets and not os.environ.get(HF_DATASET_ENV):
+    os.environ[HF_DATASET_ENV] = hf_dari_secrets
+
+jenis_sumber, lokasi_sumber = sumber_data()
+
+if jenis_sumber == "tidak ada":
     st.error(
-        "Dataset hasil build belum tersedia di `data/processed/`. "
-        "Jalankan salah satu perintah berikut lalu muat ulang halaman ini."
+        "Dataset belum tersedia. Pilih salah satu sumber: bangun data lokal di "
+        "`data/processed/`, atau set `HF_DATASET=USERNAME_HF/nama-dataset` "
+        "(environment variable / Secrets Streamlit) untuk membaca dari HuggingFace Datasets."
     )
     st.code(
-        "# Data asli (butuh internet)\n"
+        "# Opsi A — data asli lokal (butuh internet)\n"
         "python scripts/download_data.py\n"
         "python scripts/build_dataset.py",
         language="bash",
     )
     st.code(
-        "# Data sintetis untuk uji coba offline\n"
+        "# Opsi B — data sintetis untuk uji coba offline\n"
         "python scripts/generate_sample.py --rows 1000000\n"
         "python scripts/build_dataset.py",
         language="bash",
+    )
+    st.code(
+        "# Opsi C — baca dataset dari HuggingFace Datasets\n"
+        "$env:HF_DATASET = \"USERNAME_HF/nama-dataset\"   # PowerShell\n"
+        "streamlit run app.py",
+        language="powershell",
     )
     st.stop()
 
@@ -224,7 +242,12 @@ filter_aktif = Filter(
 )
 
 st.sidebar.divider()
+if jenis_sumber == "huggingface":
+    label_sumber = f"HuggingFace Datasets · `{lokasi_sumber}`"
+else:
+    label_sumber = "Parquet lokal `data/processed/`"
 st.sidebar.caption(
+    f"Sumber data: {label_sumber}\n\n"
     f"Periode data: {tgl_min:%d %b %Y} – {tgl_max:%d %b %Y}\n\n"
     "DuckDB membaca Parquet berpartisi per bulan; hanya hasil agregasi "
     "yang dikirim ke Streamlit."

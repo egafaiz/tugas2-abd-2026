@@ -12,9 +12,10 @@ arsitektur (`docs/architecture.md`), kueri (`src/queries.py`), dan dashboard (`a
    penumpang, metode bayar.
 3. **Arsitektur** — tunjukkan diagram di `docs/architecture.md`:
    `download_data.py` → `data/raw/` → `build_dataset.py` (DuckDB cleaning + join + kolom
-   turunan → Parquet berpartisi `bulan=YYYY-MM`) → `src/pipeline.py` (view `trips` dan
-   `zones` di DuckDB) → `src/queries.py` (agregasi SQL) → `src/transforms.py` (Polars) →
-   Streamlit (`@st.cache_resource`/`@st.cache_data`) → Plotly.
+   turunan → Parquet berpartisi `bulan=YYYY-MM`) → unggah ke **HuggingFace Datasets** →
+   `src/pipeline.py` (view `trips` dan `zones` via `hf://`) → `src/queries.py` (agregasi
+   SQL) → `src/transforms.py` (Polars) → **Streamlit Community Cloud**
+   (`@st.cache_resource`/`@st.cache_data`) → Plotly.
 4. **Data cleaning** — jarak 0–100 mil, tarif 0–1.000 USD, durasi 0–360 menit, dropoff >
    pickup, tanggal penjemputan harus di dalam bulan file sumber.
 5. **Demo dashboard live** — 4 KPI, filter sidebar (tanggal, borough, metode bayar), 4 tab.
@@ -59,8 +60,8 @@ Agar memori dan waktu respons tetap kecil; diambil dengan reservoir sampling set
 **Kenapa data tidak di-commit?**
 Ukuran data besar (>100 MB); `.gitignore` mengecualikan `data/raw/`, `data/processed/`,
 `*.parquet`, dan `*.csv`. Repositori hanya berisi skrip unduh, skrip build, dan skema kolom
-di `data/README.md`. Di HuggingFace Spaces data disiapkan saat container start melalui
-`scripts/start_space.py` (mode sampel untuk staging, mode full untuk production).
+di `data/README.md`. Data hasil build diunggah ke **HuggingFace Datasets** dan dibaca
+dashboard melalui `hf://`; Docker hanya dipakai untuk uji lokal.
 
 **Bagaimana caching bekerja?**
 Koneksi DuckDB dibuat sekali dengan `@st.cache_resource` (`get_con`); setiap fungsi kueri
@@ -68,8 +69,9 @@ dibungkus `@st.cache_data` dan menerima `Filter` sebagai argumen/kunci cache. Ti
 DataFrame mentah yang disimpan di `st.session_state`.
 
 **Apa keterbatasan dashboard?**
-Data hanya Januari–Juni 2024; hasil box plot/tabel/anomali berbasis sampel; mode data
-container default memakai data sintetis sampai `DATA_MODE=full` diaktifkan di production.
+Data hanya Januari–Juni 2024; hasil box plot/tabel/anomali berbasis sampel; akses data
+remote via `hf://` lebih lambat daripada Parquet lokal; Streamlit Community Cloud memiliki
+batas memori sekitar 1 GB sehingga dashboard tetap memakai agregasi dan sampel.
 
 ## Pemeriksaan Sebelum Presentasi
 - [ ] Dashboard production bisa dibuka dan semua tab tampil tanpa error.
