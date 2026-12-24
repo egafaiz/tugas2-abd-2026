@@ -95,7 +95,9 @@ baris) yang dikirim ke Polars dan Streamlit.
 - Setiap fungsi kueri dibungkus `@st.cache_data` dengan argumen filter (tanggal, borough, metode bayar) sebagai
   kunci cache, sehingga kombinasi filter yang sama tidak dihitung ulang.
 - Tabel detail dan box plot memakai **sampel terbatas** (mis. `USING SAMPLE 50000 ROWS`), bukan seluruh data.
-- Batas memori DuckDB diset (`SET memory_limit='4GB'`) agar aman di HuggingFace Spaces gratis (16 GB RAM).
+- Streamlit Community Cloud gratis hanya menyediakan memori sekitar 1 GB per aplikasi. Karena itu Parquet hasil
+  olahan disimpan di HuggingFace Datasets dan DuckDB hanya mengirim hasil ringkas. `memory_limit` di
+  `src/pipeline.py` masih 4 GB dan perlu diturunkan di bawah 1 GB sebelum deploy.
 - Tidak ada DataFrame mentah yang disimpan di `st.session_state`.
 
 ---
@@ -117,8 +119,9 @@ baris) yang dikirim ke Polars dan Streamlit.
 
 ## 6. Pembagian Tugas & Tanggung Jawab Anggota Tim
 
-| Anggota Tim | Tanggung Jawab Utama di Phase 1 - 4 |
-|-------------|-------------------------------------|
-| [Anggota 1] | Desain arsitektur, data pipeline (`scripts/`, `src/pipeline.py`), dan integrasi Dockerfile |
-| [Anggota 2] | Penyusunan kueri analitik DuckDB (`src/queries.py`) dan optimasi partisi Parquet |
-| [Anggota 3] | Desain antarmuka Streamlit, visualisasi Plotly, dan deployment ke HF Spaces |
+Setiap anggota memegang satu peran, dan nilai perorangan dihitung dari rubrik peran tersebut (lihat bagian **Penilaian** di `README.md`).
+
+| Anggota Tim | Peran | Tanggung Jawab Utama di Phase 1 - 4 |
+|-------------|-------|-------------------------------------|
+| Muhammad Ega Faiz Fadlillah | Data Backend + Maintainer | Pengunduhan dan pembersihan data (`scripts/`), Parquet di HuggingFace Datasets, `src/`, test di `tests/`, branch protection dan review PR, GitHub Actions, Dockerfile, deploy ke Streamlit Community Cloud, README |
+| Tengku Rabbani Fitrah Jayakaton | Aplikasi Frontend | `app.py`: filter, visualisasi Plotly, caching, narasi insight |

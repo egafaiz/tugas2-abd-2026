@@ -2,7 +2,9 @@
 
 Nama Kelompok: [Nama Kelompok]
 
-| No | Nama Lengkap | NIM | Akun GitHub |
-|:--:|--------------|-----|-------------|
-| 1 | Muhammad Ega Faiz Fadlillah | 202310370311047 | @egafaiz |
-| 2 | Tengku Rabbani Fitrah Jayakaton | 202310370311427 | @Trafit |
+| No | Nama Lengkap | NIM | Akun GitHub | Peran |
+|:--:|--------------|-----|-------------|-------|
+| 1 | Muhammad Ega Faiz Fadlillah | 202310370311047 | @egafaiz | Data Backend + Maintainer |
+| 2 | Tengku Rabbani Fitrah Jayakaton | 202310370311427 | @Trafit | Aplikasi Frontend |
+
+Peran menentukan rubrik penilaian perorangan (lihat bagian **Penilaian** di `README.md`). Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
