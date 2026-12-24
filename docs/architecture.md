@@ -97,7 +97,7 @@ baris) yang dikirim ke Polars dan Streamlit.
 - Tabel detail dan box plot memakai **sampel terbatas** (mis. `USING SAMPLE 50000 ROWS`), bukan seluruh data.
 - Streamlit Community Cloud gratis hanya menyediakan memori sekitar 1 GB per aplikasi. Karena itu Parquet hasil
   olahan disimpan di HuggingFace Datasets dan DuckDB hanya mengirim hasil ringkas. `memory_limit` di
-  `src/pipeline.py` masih 4 GB dan perlu diturunkan di bawah 1 GB sebelum deploy.
+  `src/pipeline.py` diset `800MB` agar aman di bawah batas 1 GB.
 - Tidak ada DataFrame mentah yang disimpan di `st.session_state`.
 
 ---

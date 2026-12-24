@@ -60,7 +60,7 @@ def sumber_data(
 
 def buat_koneksi(
     processed_dir: Path = PROCESSED_DIR,
-    memory_limit: str = "4GB",
+    memory_limit: str = "800MB",
     threads: int | None = None,
     hf_dataset: str | None = None,
 ) -> duckdb.DuckDBPyConnection:
