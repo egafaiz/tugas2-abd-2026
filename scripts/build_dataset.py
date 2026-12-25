@@ -3,6 +3,9 @@
 Input : data/raw/yellow_tripdata_*.parquet dan data/raw/taxi_zone_lookup.csv
 Output: data/processed/trips/bulan=YYYY-MM/*.parquet dan data/processed/zones.parquet
 
+Setiap baris mentah dinilai dengan aturan validasi yang sama, lalu jumlah yang dibuang dilaporkan
+per alasan. Baris kembar (semua kolom sumbernya sama) disimpan satu kali saja.
+
 Contoh:
     python scripts/build_dataset.py
 """
@@ -21,10 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 OUT_DIR = ROOT / "data" / "processed"
 
-SQL_BERSIH = """
-CREATE OR REPLACE TEMP VIEW trips_bersih AS
+# Tahap 1: ambil kolom yang dipakai dan beri `alasan_buang` (NULL = lolos).
+# Urutan CASE menentukan alasan yang dicatat bila satu baris melanggar beberapa aturan.
+SQL_DINILAI = """
+CREATE OR REPLACE TEMP VIEW trips_dinilai AS
 WITH mentah AS (
     SELECT
+        CAST(VendorID AS INTEGER)                AS vendor_id,
         CAST(tpep_pickup_datetime AS TIMESTAMP)  AS pickup_ts,
         CAST(tpep_dropoff_datetime AS TIMESTAMP) AS dropoff_ts,
         CAST(PULocationID AS INTEGER)            AS pu_location_id,
@@ -39,6 +45,42 @@ WITH mentah AS (
         regexp_extract(filename, '(\\d{4}-\\d{2})\\.parquet$', 1) AS bulan_file
     FROM read_parquet({sumber}, filename = true, union_by_name = true)
 )
+SELECT
+    *,
+    CASE
+        WHEN pickup_ts IS NULL OR dropoff_ts IS NULL OR jarak_mil IS NULL OR tarif IS NULL
+            THEN 'Nilai wajib kosong'
+        WHEN strftime(pickup_ts, '%Y-%m') <> bulan_file
+            THEN 'Tanggal di luar bulan file'
+        WHEN tarif <= 0 OR tarif > 1000
+            THEN 'Tarif tidak wajar'
+        WHEN jarak_mil <= 0 OR jarak_mil > 100
+            THEN 'Jarak tidak wajar'
+        WHEN dropoff_ts <= pickup_ts OR date_diff('minute', pickup_ts, dropoff_ts) > 360
+            THEN 'Durasi tidak wajar'
+    END AS alasan_buang
+FROM mentah
+"""
+
+# Tahap 2: buang duplikat. Dua baris dianggap kembar hanya bila vendor, waktu sampai detik, zona,
+# jarak, penumpang, dan semua nilai uangnya sama. Kunci yang lebih longgar (vendor + waktu + zona)
+# tidak dipakai karena ikut menangkap baris yang jarak atau tarifnya berbeda.
+# GROUP BY dikerjakan DuckDB dan bisa meluap ke disk, jadi aman untuk data yang melebihi memori.
+KOLOM_IDENTITAS = (
+    "vendor_id, pickup_ts, dropoff_ts, pu_location_id, do_location_id, penumpang, "
+    "jarak_mil, tarif, tip, total, payment_type"
+)
+SQL_UNIK = f"""
+CREATE OR REPLACE TEMP VIEW trips_unik AS
+SELECT {KOLOM_IDENTITAS}
+FROM trips_dinilai
+WHERE alasan_buang IS NULL
+GROUP BY {KOLOM_IDENTITAS}
+"""
+
+# Tahap 3: gabungkan nama zona dan hitung kolom turunan.
+SQL_BERSIH = """
+CREATE OR REPLACE TEMP VIEW trips_bersih AS
 SELECT
     m.pickup_ts,
     m.dropoff_ts,
@@ -67,15 +109,20 @@ SELECT
         WHEN 4 THEN 'Sengketa'
         ELSE 'Lainnya'
     END                                                         AS metode_bayar
-FROM mentah m
+FROM trips_unik m
 LEFT JOIN zones zp ON m.pu_location_id = zp.LocationID
 LEFT JOIN zones zd ON m.do_location_id = zd.LocationID
-WHERE m.jarak_mil > 0 AND m.jarak_mil <= 100
-  AND m.tarif > 0 AND m.tarif <= 1000
-  AND m.dropoff_ts > m.pickup_ts
-  AND date_diff('minute', m.pickup_ts, m.dropoff_ts) <= 360
-  AND strftime(m.pickup_ts, '%Y-%m') = m.bulan_file
 """
+
+
+def siapkan_view(con: duckdb.DuckDBPyConnection, file_trip: list[Path], file_zona: Path) -> None:
+    """Membuat tabel `zones` serta view `trips_dinilai`, `trips_unik`, dan `trips_bersih`."""
+    con.execute("CREATE OR REPLACE TABLE zones AS SELECT * FROM read_csv_auto(?)", [str(file_zona)])
+    # CREATE VIEW tidak menerima parameter, jadi daftar file disisipkan sebagai literal list SQL.
+    daftar_file = "[" + ", ".join("'" + p.as_posix().replace("'", "''") + "'" for p in file_trip) + "]"
+    con.execute(SQL_DINILAI.replace("{sumber}", daftar_file))
+    con.execute(SQL_UNIK)
+    con.execute(SQL_BERSIH)
 
 
 def main() -> int:
@@ -94,15 +141,13 @@ def main() -> int:
     mulai = time.perf_counter()
     con = duckdb.connect()
     con.execute(f"SET memory_limit = '{args.memory_limit}'")
-    con.execute("CREATE TABLE zones AS SELECT * FROM read_csv_auto(?)", [str(file_zona)])
-    # CREATE VIEW tidak menerima parameter, jadi daftar file disisipkan sebagai literal list SQL.
-    daftar_file = "[" + ", ".join("'" + p.as_posix().replace("'", "''") + "'" for p in file_trip) + "]"
-    con.execute(SQL_BERSIH.replace("{sumber}", daftar_file))
+    siapkan_view(con, file_trip, file_zona)
 
-    jumlah_mentah = con.execute(
-        "SELECT COUNT(*) FROM read_parquet(?)", [[str(p) for p in file_trip]]
-    ).fetchone()[0]
-    jumlah_bersih = con.execute("SELECT COUNT(*) FROM trips_bersih").fetchone()[0]
+    alasan = con.execute(
+        "SELECT alasan_buang, COUNT(*) FROM trips_dinilai GROUP BY 1 ORDER BY 2 DESC"
+    ).fetchall()
+    jumlah_mentah = sum(n for _, n in alasan)
+    jumlah_lolos = sum(n for nama, n in alasan if nama is None)
 
     trips_dir = args.out_dir / "trips"
     if trips_dir.exists():
@@ -118,10 +163,18 @@ def main() -> int:
         f"service_zone FROM zones) TO '{(args.out_dir / 'zones.parquet').as_posix()}' (FORMAT PARQUET)"
     )
 
+    # Dihitung dari hasil yang sudah ditulis, supaya angkanya pasti sama dengan isi Parquet.
+    jumlah_bersih = con.execute(
+        "SELECT COUNT(*) FROM read_parquet(?)", [f"{trips_dir.as_posix()}/*/*.parquet"]
+    ).fetchone()[0]
     dibuang = jumlah_mentah - jumlah_bersih
     print(f"Baris mentah   : {jumlah_mentah:,}")
     print(f"Baris bersih   : {jumlah_bersih:,}")
     print(f"Baris dibuang  : {dibuang:,} ({100 * dibuang / max(jumlah_mentah, 1):.2f}%)")
+    for nama, n in alasan:
+        if nama is not None:
+            print(f"  - {nama:<27}: {n:,}")
+    print(f"  - {'Duplikat':<27}: {jumlah_lolos - jumlah_bersih:,}")
     print(f"Output         : {trips_dir}")
     print(f"Waktu proses   : {time.perf_counter() - mulai:.1f} detik")
     return 0
