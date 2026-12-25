@@ -1,6 +1,22 @@
 # Tugas 2: Data Product — Dashboard Analitik Interaktif
 
-Template repositori tim untuk **Tugas 2** mata kuliah **Analisis Big Data** (S1 Teknik Informatika / Sistem Informasi).
+Laporan dan kode tim untuk **Tugas 2** mata kuliah **Analisis Big Data** (S1 Teknik Informatika / Sistem Informasi).
+
+---
+
+## Ringkasan Proyek
+
+**Dashboard Analitik Mobilitas Taksi Perkotaan (NYC Yellow Taxi 2024)** membantu perencana transportasi dan operator armada melihat kapan dan di mana taksi paling dibutuhkan, serta berapa yang dibayar penumpang.
+
+| Aspek | Keterangan |
+|-------|------------|
+| **Sumber data** | [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page), Yellow Taxi, Januari–Juni 2024 |
+| **Skala** | 19.657.682 perjalanan setelah dibersihkan, 378 MB Parquet |
+| **Pengolahan** | DuckDB membersihkan data mentah dan menyimpannya sebagai Parquet berpartisi per bulan; Polars mengolah hasil agregasi |
+| **Dashboard** | Streamlit dan Plotly, dengan filter tanggal, borough, dan metode pembayaran |
+| **Publikasi** | Data di HuggingFace Datasets, aplikasi di Streamlit Community Cloud |
+
+Alur data dan alasan rancangannya ada di [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -81,11 +97,11 @@ Identitas lengkap (nama, NIM, akun GitHub, peran) dicantumkan di [`identitas.md`
 
 | No | Nama | Peran | Wilayah Kerja Utama |
 |:--:|------|-------|---------------------|
-| 1 | [Nama Mahasiswa 1] | **Data Backend** | `src/`, `tests/`, `data/README.md`, dataset di HuggingFace Datasets |
-| 2 | [Nama Mahasiswa 2] | **Aplikasi Frontend** | `app.py`, `pages/` (jika ada), `.streamlit/config.toml` |
-| 3 | [Nama Mahasiswa 3] | **Repo & Deploy Maintainer** | `.github/`, `Dockerfile`, `requirements.txt`, `README.md`, pengaturan repo dan Streamlit Community Cloud |
+| 1 | Muhammad Ega Faiz Fadlillah ([@egafaiz](https://github.com/egafaiz)) | **Data Backend** | `src/`, `tests/`, `data/README.md`, dataset di HuggingFace Datasets |
+| 2 | Tengku Rabbani Fitrah Jayakaton ([@Trafit](https://github.com/Trafit)) | **Aplikasi Frontend** | `app.py`, `pages/` (jika ada), `.streamlit/config.toml` |
+| 1 | Muhammad Ega Faiz Fadlillah (merangkap) | **Repo & Deploy Maintainer** | `.github/`, `Dockerfile`, `requirements.txt`, `README.md`, pengaturan repo dan Streamlit Community Cloud |
 
-Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
+Kelompok kami beranggotakan 2 orang, jadi Ega merangkap **Repo & Deploy Maintainer**.
 
 ---
 
@@ -93,13 +109,25 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 - **Live Dashboard (Streamlit Community Cloud):** https://nyc-taxi-2024.streamlit.app
 - **Dataset Olahan (HuggingFace Datasets):** https://huggingface.co/datasets/Fitruy/nyc-taxi-2024
-- **Video Presentasi (3–4 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
+- **Video Presentasi (3–4 Menit):** belum diunggah
 
 ---
 
 ## Prasyarat dan Menjalankan Dashboard Secara Lokal
 
-### 0. Menyiapkan Dataset (wajib sekali di awal)
+Butuh Python 3.12 (versi yang dipakai CI dan aplikasi live).
+
+### 0. Menyiapkan Dataset (sekali di awal)
+
+Pilih salah satu cara.
+
+**Cara A, membaca dataset olahan dari HuggingFace** (tanpa mengunduh data, butuh internet):
+```bash
+export HF_DATASET="Fitruy/nyc-taxi-2024"        # macOS / Linux
+$env:HF_DATASET = "Fitruy/nyc-taxi-2024"        # Windows PowerShell
+```
+
+**Cara B, membangun ulang dari data mentah TLC:**
 ```bash
 pip install -r requirements.txt
 python scripts/download_data.py      # unduh Parquet NYC Yellow Taxi 2024-01 s.d. 2024-06 ke data/raw/
@@ -118,8 +146,16 @@ Akses dashboard di browser melalui: `http://localhost:8501`
 ### 2. Menjalankan di Lingkungan Docker (bukti reprodusibilitas)
 ```bash
 docker build -t bigdata-dashboard .
-docker run -p 8501:8501 bigdata-dashboard
+docker run -p 8501:8501 -e HF_DATASET=Fitruy/nyc-taxi-2024 bigdata-dashboard
 ```
+Tanpa `HF_DATASET`, container membuat data sintetis, jadi angkanya berbeda dari dashboard live.
+
+### 3. Menjalankan Test
+```bash
+pip install pytest
+python -m pytest -q
+```
+Test memakai tabel kecil buatan sendiri, jadi tidak perlu mengunduh dataset.
 
 ---
 
@@ -182,17 +218,44 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 
 ## Insight Utama
 
-Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temuan, sebutkan angka/grafiknya).
+Semua angka berasal dari [dashboard live](https://nyc-taxi-2024.streamlit.app) tanpa filter tambahan (1 Januari–30 Juni 2024, semua borough dan metode pembayaran), dibaca pada 25 Desember 2026.
 
-1. [Isi insight 1]
+1. **Permintaan memuncak pukul 18.00.** Jam ini mencatat 1.409.375 perjalanan, atau 7,2% dari total dan 12,6 kali jam tersepi (pukul 4.00). Kotak terpadat di heatmap adalah Kamis pukul 18.00. Operator sebaiknya menempatkan armada terbanyak menjelang pukul 18.00. *(Grafik: Jumlah perjalanan per jam; Kapan taksi paling sibuk)*
+2. **Permintaan dini hari terkumpul di akhir pekan.** Pukul 00.00–04.59 menyumbang 18,8% perjalanan hari Minggu dan 14,3% hari Sabtu, tetapi hanya 2,4% hari Selasa. Jadwal sif malam karena itu perlu dibedakan antara akhir pekan dan hari kerja. *(Grafik: Porsi perjalanan pukul 00.00–04.59)*
+3. **Taksi lebih banyak dipakai untuk jarak pendek.** Sebanyak 71,5% perjalanan kurang dari 3 mil (sekitar 4,8 km), dan hanya 7,9% yang mencapai 10 mil atau lebih. Rata-ratanya 3,36 mil dengan waktu tempuh 16,3 menit. Rata-rata ini tertarik ke atas oleh sebagian kecil perjalanan jauh, jadi kurang mewakili perjalanan yang umum. *(Grafik: Sebaran jarak tempuh)*
+4. **Queens kecil jumlahnya, besar pendapatannya.** Manhattan mencakup 89,4% penjemputan dan Queens hanya 8,8%, tetapi Queens menghasilkan $125,7 juta dari total $552,4 juta (sekitar 22,8%). Rata-rata tarifnya $53,07 untuk 12,6 mil, dibanding $15,83 untuk 2,4 mil di Manhattan. Dua bandara di Queens, JFK dan LaGuardia, masuk 10 zona penjemputan teratas, sehingga perjalanan bandara kemungkinan menjadi penyebab utamanya. *(Grafik: Perjalanan, Pendapatan, dan Rata-rata tarif per borough; 10 zona penjemputan teratas)*
+5. **Kartu kredit mendominasi, dan data tip hanya lengkap untuk kartu.** Kartu kredit dipakai di 76,2% perjalanan dan tunai 13,5%. Tip pengguna kartu rata-rata $4,28, atau 25,3% dari tarif. TLC tidak mencatat tip tunai, jadi tip yang hampir nol pada pembayaran tunai tidak berarti penumpangnya tidak memberi tip. *(Grafik: Porsi metode pembayaran; Rata-rata tip yang tercatat)*
+
+### Keterbatasan Analisis
+
+- Data hanya mencakup taksi kuning selama enam bulan, sehingga tidak mewakili seluruh transportasi New York dan belum bisa menunjukkan pola musiman setahun penuh.
+- Catatan perjalanan dikirim oleh penyedia teknologi argo. TLC [tidak menjamin akurasinya](https://www.nyc.gov/assets/tlc/downloads/pdf/trip_record_user_guide.pdf).
+- Pembersihan membuang jarak, tarif, durasi, dan tanggal yang tidak wajar (aturannya di [`data/README.md`](data/README.md)), tetapi belum memeriksa baris duplikat.
+- Box plot, deteksi anomali IQR, dan tabel data memakai sampel acak 50.000 perjalanan, bukan seluruh data.
+- Analisis masih deskriptif dan belum memuat model prediktif.
 
 ---
 
 ## Etika Data dan UU PDP
 
-Jelaskan apakah dataset memuat data pribadi (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi), risiko yang mungkin muncul dari dashboard, dan cara tim melindunginya (misalnya anonimisasi, agregasi per wilayah, tidak menampilkan baris individu).
+**Apakah dataset memuat data pribadi?** Tidak secara langsung. Tidak ada nama, nomor telepon, nomor kartu, pelat kendaraan, atau identitas pengemudi maupun penumpang. Lokasi dicatat sebagai zona taksi, bukan alamat atau koordinat.
 
-[Isi pembahasan etika data]
+Meski begitu, [UU No. 27 Tahun 2022](https://pasal.id/peraturan/uu/uu-27-2022) mendefinisikan data pribadi sebagai data tentang orang yang teridentifikasi atau dapat diidentifikasi (Pasal 1), termasuk data yang dikombinasikan untuk mengidentifikasi seseorang (Pasal 4 ayat 3). Setiap baris dataset ini adalah satu perjalanan nyata, jadi kami memperlakukannya dengan hati-hati walaupun datanya terbuka dan berasal dari luar Indonesia.
+
+**Risiko yang mungkin muncul**
+
+- **Identifikasi ulang.** Orang yang sudah tahu kapan dan di zona mana seseorang naik taksi bisa mencari baris yang cocok, lalu mengetahui tujuan, ongkos, dan tipnya. Risikonya lebih besar di zona sepi: selama enam bulan, Staten Island hanya mencatat 528 penjemputan dan Newark (EWR) 506.
+- **Pelajaran dari kasus nyata.** Pada 2014, data lebih dari 173 juta perjalanan taksi New York dirilis dengan nomor identitas yang disamarkan, tetapi [penyamarannya berhasil dibongkar](https://www.privacyinternational.org/examples/1800/improperly-anonymised-taxi-logs-pose-reidentification-risks). Menyamarkan identitas saja tidak cukup.
+- **Salah tafsir.** Angka per wilayah bisa dipakai untuk melabeli warga suatu borough, misalnya soal kebiasaan memberi tip, padahal tip tunai tidak tercatat.
+
+**Cara tim melindunginya**
+
+- Hanya kolom yang diperlukan untuk analisis yang disimpan. Kolom lain dari TLC, seperti kode vendor, dibuang saat pembersihan di `scripts/build_dataset.py`.
+- Lokasi hanya ditampilkan pada tingkat zona dan borough, dan data tidak digabungkan dengan sumber lain yang bisa mengungkap identitas.
+- KPI dan hampir semua grafik menampilkan hasil agregasi. Box plot dan deteksi anomali meringkas sampel acak.
+- Keterbatasan data tip dijelaskan langsung di dashboard agar tidak salah dibaca.
+
+**Risiko yang masih tersisa.** Tab *Tabel data* menampilkan 100 baris perjalanan dan menyediakan unduhan 1.000 baris, lengkap dengan waktu jemput sampai detik. Dataset olahan di HuggingFace juga berisi data per perjalanan. Data yang sama sudah dipublikasikan TLC, jadi dashboard tidak membuka informasi baru, tetapi membulatkan waktu jemput ke jam akan memperkecil risiko identifikasi ulang.
 
 ---
 
@@ -291,8 +354,12 @@ Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rub
 
 ## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
-Wajib diisi oleh seluruh kelompok:
-- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** [Ya / Tidak]
-- **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
-- **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
+- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** Ya
+- **Alat yang digunakan:** Claude (Anthropic), lewat Claude Code
+- **Komponen yang dibantu AI pada commit akun @egafaiz:** Claude menulis sebagian besar isinya atas arahan Ega, dan commit terkait memuat keterangan `Co-Authored-By: Claude`.
+  - **Data dan pipeline:** pemilihan topik dan dataset, `docs/architecture.md`, `data/README.md`, skrip unduh dan pembersihan di `scripts/`, serta `src/pipeline.py`, `src/queries.py`, dan `src/transforms.py`.
+  - **Perbaikan dan test:** penyelesaian konflik dengan template dosen, `tests/test_queries.py`, dukungan kueri bersamaan, dan penghematan memori DuckDB.
+  - **Tampilan dashboard:** desain ulang `app.py`, tema, `assets/gaya.css`, ilustrasi `assets/hero.svg`, dan narasi lima temuan di dashboard.
+  - **Laporan:** penyusunan README ini, termasuk Insight Utama dan Etika Data. Angkanya dicocokkan dengan dashboard live.
+- **Commit akun @Trafit:** daftar di atas belum mencakup penggunaan AI pada commit Tengku. Keterangannya ditambahkan oleh Tengku sendiri.
 - **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
