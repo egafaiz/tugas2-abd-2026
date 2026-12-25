@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" role="img" aria-label="Ilustrasi taksi kuning tersenyum di depan gedung-gedung kota">
+  <g fill="#fff"><path d="M20 118a26 26 0 0 1 26-26 34 34 0 0 1 64-8 24 24 0 0 1 24 34z"/><path d="M398 84a19 19 0 0 1 19-19 26 26 0 0 1 49-5 17 17 0 0 1 16 24z"/></g>
+  <g fill="#B9D9F5"><path d="M44 350V222h54v128zM112 350V176h48v174zM352 350V160h30l12-34 12 34h26v190zM446 350V236h46v114z"/></g>
+  <g fill="#9CC7EC"><path d="M160 350V206h46v144zM312 350V214h46v136z"/></g>
+  <g fill="#FFF3C9"><path d="M56 238h10v12H56zM76 238h10v12H76zM56 264h10v12H56zM76 290h10v12H76zM124 194h9v12h-9zM140 194h9v12h-9zM124 222h9v12h-9zM140 250h9v12h-9zM172 222h9v12h-9zM366 182h9v12h-9zM384 182h9v12h-9zM408 182h9v12h-9zM384 210h9v12h-9zM408 238h9v12h-9zM458 250h9v12h-9zM474 276h9v12h-9zM330 230h9v12h-9z"/></g>
+  <ellipse cx="260" cy="378" rx="168" ry="14" fill="#A9D2F0"/>
+  <g fill="#3A3145"><rect x="134" y="320" width="50" height="58" rx="14"/><rect x="336" y="320" width="50" height="58" rx="14"/></g>
+  <rect x="218" y="118" width="84" height="32" rx="9" fill="#433A4D"/><rect x="224" y="123" width="72" height="22" rx="6" fill="#FFF3C9"/>
+  <text x="260" y="140" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="17" fill="#B9501F">TAKSI</text>
+  <path d="M170 236l18-70q6-20 28-20h88q22 0 28 20l18 70z" fill="#F0A92B"/>
+  <path d="M188 232l14-54q4-14 18-14h80q14 0 18 14l14 54z" fill="#DFF0FD"/>
+  <g fill="#F0A92B"><rect x="126" y="212" width="36" height="22" rx="11"/><rect x="358" y="212" width="36" height="22" rx="11"/></g>
+  <circle cx="226" cy="204" r="26" fill="#fff"/><circle cx="294" cy="204" r="26" fill="#fff"/>
+  <circle cx="231" cy="206" r="14" fill="#33283F"/><circle cx="289" cy="206" r="14" fill="#33283F"/><circle cx="236" cy="200" r="5" fill="#fff"/><circle cx="294" cy="200" r="5" fill="#fff"/>
+  <rect x="122" y="230" width="276" height="112" rx="34" fill="#F7C548"/>
+  <path d="M122 296h276v12a34 34 0 0 1-34 34H156a34 34 0 0 1-34-34z" fill="#F0A92B"/>
+  <g fill="#433A4D"><path d="M140 246h16v10h-16zM172 246h16v10h-16zM204 246h16v10h-16zM236 246h16v10h-16zM268 246h16v10h-16zM300 246h16v10h-16zM332 246h16v10h-16zM364 246h16v10h-16zM156 256h16v10h-16zM188 256h16v10h-16zM220 256h16v10h-16zM252 256h16v10h-16zM284 256h16v10h-16zM316 256h16v10h-16zM348 256h16v10h-16z"/></g>
+  <g fill="#FFF8DF" stroke="#D98A1C" stroke-width="4"><circle cx="160" cy="294" r="18"/><circle cx="360" cy="294" r="18"/></g>
+  <path d="M222 286q38 36 76 0" fill="none" stroke="#433A4D" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#F08C6A" opacity=".7"><ellipse cx="204" cy="288" rx="11" ry="7"/><ellipse cx="316" cy="288" rx="11" ry="7"/></g>
+  <rect x="222" y="318" width="76" height="22" rx="6" fill="#fff"/><text x="260" y="334" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#433A4D">NYC 24</text>
+  <g><path d="M470 196c0 22-24 42-24 42s-24-20-24-42a24 24 0 0 1 48 0z" fill="#D9502F"/><circle cx="446" cy="196" r="9" fill="#fff"/></g>
+  <g transform="rotate(-10 78 330)"><rect x="42" y="300" width="70" height="44" rx="8" fill="#5AA83F"/><circle cx="77" cy="322" r="13" fill="#DDF3D3"/><text x="77" y="328" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="17" fill="#3B7626">$</text></g>
+</svg>

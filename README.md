@@ -166,6 +166,11 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 │   └── transforms.py            # Transformasi Polars (moving average, lag, pivot, IQR)
 ├── tests/
 │   └── test_queries.py          # Test otomatis (pytest), dijalankan CI
+├── assets/
+│   ├── gaya.css                 # Gaya tampilan dashboard
+│   └── hero.svg                 # Ilustrasi bagian atas dashboard
+├── .streamlit/
+│   └── config.toml              # Tema dashboard (warna, huruf, sudut)
 ├── app.py                       # Skrip utama aplikasi Streamlit
 ├── Dockerfile                   # Container untuk menjalankan lokal (bukan untuk deploy)
 ├── identitas.md                 # Nama, NIM, akun GitHub, dan peran anggota

@@ -1,0 +1,18 @@
+# Tema dashboard: huruf membulat, warna cerah, dan sudut kartu yang besar.
+[theme]
+base = "light"
+font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap"
+primaryColor = "#B9501F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F4FA"
+textColor = "#433A4D"
+borderColor = "#D5D0DD"
+baseRadius = "0.75rem"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#FFFBF2"
+secondaryBackgroundColor = "#FFFFFF"
+
+[browser]
+gatherUsageStats = false
