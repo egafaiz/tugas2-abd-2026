@@ -75,7 +75,7 @@ baris) yang dikirim ke Polars dan Streamlit.
 ### 4.1 Peran DuckDB (SQL Engine)
 - Membaca file Parquet mentah dengan `read_parquet('data/raw/yellow_tripdata_*.parquet')`.
 - **Cleaning** satu kali saat build: membuang perjalanan dengan jarak ≤ 0 atau > 100 mil, tarif ≤ 0 atau > 1.000 USD,
-  durasi ≤ 0 atau > 6 jam, dan tanggal di luar rentang bulan yang diunduh.
+  durasi ≤ 0 atau > 6 jam, tanggal di luar rentang bulan yang diunduh, dan baris duplikat.
 - **Enrichment**: join dengan tabel zona (borough & nama zona untuk penjemputan/pengantaran), kolom turunan
   `durasi_menit`, `jam`, `hari`, `bulan`, `tip_persen`, `tarif_per_mil`, `metode_bayar`.
 - Menyimpan hasil ke Parquet **berpartisi per bulan** (`PARTITION_BY (bulan)`), sehingga filter tanggal hanya
@@ -83,6 +83,10 @@ baris) yang dikirim ke Polars dan Streamlit.
 - Kueri analitik berat di `src/queries.py`: KPI ringkasan, agregasi harian/bulanan, heatmap jam × hari,
   Top-N zona dan rute, distribusi metode pembayaran, statistik per borough (`APPROX_QUANTILE`), dan
   window function (running total pendapatan, ranking zona per bulan).
+
+- **Model prediksi** (`src/prediksi.py`): DuckDB meringkas perjalanan menjadi panel zona × jam beserta fitur lag,
+  lalu gradient boosting scikit-learn memprediksi permintaan 24 jam ke depan. Pelatihan dijalankan offline lewat
+  `scripts/latih_model.py`, bukan di dalam dashboard.
 
 ### 4.2 Peran Polars (Transformasi Data)
 - Moving average 7 hari dan perubahan persentase (*lag* / *pct_change*) pada deret waktu harian.

@@ -1,0 +1,313 @@
+{
+  "target": "jumlah penjemputan per zona per jam, 24 jam ke depan",
+  "jumlah_perjalanan": 19657416,
+  "jumlah_zona": 95,
+  "min_penjemputan_per_jam": 1.0,
+  "periode": {
+    "latih": {
+      "awal": "2024-01-15 00:00:00",
+      "akhir": "2024-04-30 23:00:00",
+      "baris": 243960
+    },
+    "validasi": {
+      "awal": "2024-05-01 00:00:00",
+      "akhir": "2024-05-31 23:00:00",
+      "baris": 70680
+    },
+    "uji": {
+      "awal": "2024-06-01 00:00:00",
+      "akhir": "2024-06-30 23:00:00",
+      "baris": 68400
+    }
+  },
+  "validasi": [
+    {
+      "parameter": {
+        "loss": "squared_error",
+        "max_leaf_nodes": 31,
+        "learning_rate": 0.08,
+        "max_iter": 300
+      },
+      "rmse": 18.751,
+      "mae": 8.7111,
+      "wape_persen": 17.244,
+      "r2": 0.9506
+    },
+    {
+      "parameter": {
+        "loss": "squared_error",
+        "max_leaf_nodes": 127,
+        "learning_rate": 0.08,
+        "max_iter": 300
+      },
+      "rmse": 18.8183,
+      "mae": 8.6096,
+      "wape_persen": 17.0429,
+      "r2": 0.9503
+    },
+    {
+      "parameter": {
+        "loss": "poisson",
+        "max_leaf_nodes": 31,
+        "learning_rate": 0.08,
+        "max_iter": 300
+      },
+      "rmse": 18.7044,
+      "mae": 8.5476,
+      "wape_persen": 16.9201,
+      "r2": 0.9509
+    },
+    {
+      "parameter": {
+        "loss": "poisson",
+        "max_leaf_nodes": 127,
+        "learning_rate": 0.08,
+        "max_iter": 300
+      },
+      "rmse": 18.5865,
+      "mae": 8.4492,
+      "wape_persen": 16.7254,
+      "r2": 0.9515
+    }
+  ],
+  "parameter_terpilih": {
+    "loss": "poisson",
+    "max_leaf_nodes": 127,
+    "learning_rate": 0.08,
+    "max_iter": 300
+  },
+  "metrik_uji": {
+    "Gradient boosting": {
+      "rmse": 17.4679,
+      "mae": 8.246,
+      "wape_persen": 16.672,
+      "r2": 0.9536
+    },
+    "Jam yang sama minggu lalu": {
+      "rmse": 24.2476,
+      "mae": 11.1206,
+      "wape_persen": 22.4839,
+      "r2": 0.9106
+    },
+    "Jam yang sama kemarin": {
+      "rmse": 33.6551,
+      "mae": 14.6742,
+      "wape_persen": 29.6687,
+      "r2": 0.8278
+    },
+    "Rata-rata jam yang sama 7 hari": {
+      "rmse": 30.1422,
+      "mae": 13.6547,
+      "wape_persen": 27.6075,
+      "r2": 0.8619
+    }
+  },
+  "metrik_uji_total_harian": {
+    "Gradient boosting": {
+      "rmse": 7461.2264,
+      "mae": 6353.3,
+      "wape_persen": 5.6339,
+      "r2": 0.5925
+    },
+    "Jam yang sama minggu lalu": {
+      "rmse": 14607.7576,
+      "mae": 10775.9,
+      "wape_persen": 9.5557,
+      "r2": -0.5621
+    }
+  },
+  "kenaikan_rmse_bila_fitur_diacak": {
+    "lag_168": 33.222,
+    "rata_jam_sama_7h": 25.9788,
+    "lag_336": 21.0723,
+    "lag_24": 18.1663,
+    "hari": 5.5305,
+    "zona": 5.2311,
+    "rata_24_jam": 4.5518,
+    "jam": 3.4079,
+    "lag_48": 1.8749,
+    "libur": 0.7382
+  },
+  "uji_harian": [
+    {
+      "tanggal": "2024-06-01",
+      "perjalanan": 124819,
+      "prediksi": 109577,
+      "minggu_lalu": 85702
+    },
+    {
+      "tanggal": "2024-06-02",
+      "perjalanan": 101676,
+      "prediksi": 96499,
+      "minggu_lalu": 80606
+    },
+    {
+      "tanggal": "2024-06-03",
+      "perjalanan": 104776,
+      "prediksi": 88979,
+      "minggu_lalu": 68896
+    },
+    {
+      "tanggal": "2024-06-04",
+      "perjalanan": 119722,
+      "prediksi": 110903,
+      "minggu_lalu": 100349
+    },
+    {
+      "tanggal": "2024-06-05",
+      "perjalanan": 128566,
+      "prediksi": 123958,
+      "minggu_lalu": 116296
+    },
+    {
+      "tanggal": "2024-06-06",
+      "perjalanan": 136009,
+      "prediksi": 127667,
+      "minggu_lalu": 118700
+    },
+    {
+      "tanggal": "2024-06-07",
+      "perjalanan": 125373,
+      "prediksi": 117403,
+      "minggu_lalu": 111946
+    },
+    {
+      "tanggal": "2024-06-08",
+      "perjalanan": 125612,
+      "prediksi": 115935,
+      "minggu_lalu": 124819
+    },
+    {
+      "tanggal": "2024-06-09",
+      "perjalanan": 100663,
+      "prediksi": 98561,
+      "minggu_lalu": 101676
+    },
+    {
+      "tanggal": "2024-06-10",
+      "perjalanan": 101098,
+      "prediksi": 94479,
+      "minggu_lalu": 104776
+    },
+    {
+      "tanggal": "2024-06-11",
+      "perjalanan": 114981,
+      "prediksi": 115374,
+      "minggu_lalu": 119722
+    },
+    {
+      "tanggal": "2024-06-12",
+      "perjalanan": 118026,
+      "prediksi": 124819,
+      "minggu_lalu": 128566
+    },
+    {
+      "tanggal": "2024-06-13",
+      "perjalanan": 123601,
+      "prediksi": 127861,
+      "minggu_lalu": 136009
+    },
+    {
+      "tanggal": "2024-06-14",
+      "perjalanan": 118071,
+      "prediksi": 118223,
+      "minggu_lalu": 125373
+    },
+    {
+      "tanggal": "2024-06-15",
+      "perjalanan": 110016,
+      "prediksi": 121280,
+      "minggu_lalu": 125612
+    },
+    {
+      "tanggal": "2024-06-16",
+      "perjalanan": 99076,
+      "prediksi": 97652,
+      "minggu_lalu": 100663
+    },
+    {
+      "tanggal": "2024-06-17",
+      "perjalanan": 95999,
+      "prediksi": 99650,
+      "minggu_lalu": 101098
+    },
+    {
+      "tanggal": "2024-06-18",
+      "perjalanan": 117214,
+      "prediksi": 112258,
+      "minggu_lalu": 114981
+    },
+    {
+      "tanggal": "2024-06-19",
+      "perjalanan": 99416,
+      "prediksi": 107362,
+      "minggu_lalu": 118026
+    },
+    {
+      "tanggal": "2024-06-20",
+      "perjalanan": 119623,
+      "prediksi": 121693,
+      "minggu_lalu": 123601
+    },
+    {
+      "tanggal": "2024-06-21",
+      "perjalanan": 113853,
+      "prediksi": 115876,
+      "minggu_lalu": 118071
+    },
+    {
+      "tanggal": "2024-06-22",
+      "perjalanan": 112773,
+      "prediksi": 117002,
+      "minggu_lalu": 110016
+    },
+    {
+      "tanggal": "2024-06-23",
+      "perjalanan": 97888,
+      "prediksi": 98471,
+      "minggu_lalu": 99076
+    },
+    {
+      "tanggal": "2024-06-24",
+      "perjalanan": 104870,
+      "prediksi": 96640,
+      "minggu_lalu": 95999
+    },
+    {
+      "tanggal": "2024-06-25",
+      "perjalanan": 121117,
+      "prediksi": 112676,
+      "minggu_lalu": 117214
+    },
+    {
+      "tanggal": "2024-06-26",
+      "perjalanan": 127361,
+      "prediksi": 117738,
+      "minggu_lalu": 99416
+    },
+    {
+      "tanggal": "2024-06-27",
+      "perjalanan": 122178,
+      "prediksi": 127642,
+      "minggu_lalu": 119623
+    },
+    {
+      "tanggal": "2024-06-28",
+      "perjalanan": 106990,
+      "prediksi": 115967,
+      "minggu_lalu": 113853
+    },
+    {
+      "tanggal": "2024-06-29",
+      "perjalanan": 104808,
+      "prediksi": 112462,
+      "minggu_lalu": 112773
+    },
+    {
+      "tanggal": "2024-06-30",
+      "perjalanan": 86900,
+      "prediksi": 95013,
+      "minggu_lalu": 97888
+    }
+  ]
+}
