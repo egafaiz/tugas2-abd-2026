@@ -91,7 +91,7 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
+- **Live Dashboard (Streamlit Community Cloud):** https://nyc-taxi-2024.streamlit.app
 - **Dataset Olahan (HuggingFace Datasets):** https://huggingface.co/datasets/Fitruy/nyc-taxi-2024
 - **Video Presentasi (3–4 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
 
