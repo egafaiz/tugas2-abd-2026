@@ -16,9 +16,6 @@ dinilai sebagai **Pemahaman perorangan**. Ega dan Tengku harus sama-sama terliha
 
 ## Yang harus dilengkapi sebelum merekam
 
-- [ ] **Model dan metrik evaluasi** di segmen pipeline, setelah analitik lanjutan masuk `main`.
-- [ ] **Penanganan duplikat** di segmen pipeline. Cocokkan lagi semua angka di naskah ini dengan
-      dashboard, karena jumlah baris bisa berubah jika ada duplikat yang dibuang.
 - [ ] Workflow **Jaga Dashboard Tetap Aktif** sudah punya run hijau.
 - [ ] Rilis **v1.0** sudah bisa ditampilkan.
 
@@ -35,19 +32,19 @@ dinilai sebagai **Pemahaman perorangan**. Ega dan Tengku harus sama-sama terliha
 ## 0:20–1:00 — Pipeline data (Ega)
 
 **Layar:** diagram di `docs/architecture.md`, lalu `scripts/build_dataset.py`, halaman dataset di
-HuggingFace, dan fungsi `query_ringkasan_borough` di `src/queries.py`.
+HuggingFace, fungsi `query_ringkasan_borough` di `src/queries.py`, dan tabel hasil
+model di bagian **Prediksi Permintaan Taksi** di README.
 
-> "Data mentah dari TLC dibersihkan dengan DuckDB. Jarak, tarif, durasi, dan tanggal yang tidak
-> wajar dibuang. Hasilnya disimpan sebagai Parquet per bulan, lalu diunggah ke HuggingFace Datasets.
+> "Dari 20,3 juta baris mentah, DuckDB membuang 3,3 persen yang tidak wajar. Duplikat juga
+> diperiksa, dan hanya ada satu. Hasilnya disimpan sebagai Parquet per bulan di HuggingFace Datasets.
 >
-> Dashboard membaca Parquet itu langsung lewat DuckDB. Contohnya kueri ini, yang menghitung jumlah
-> perjalanan dan rata-rata tarif per borough. Nilai filternya dikirim sebagai parameter, dan hanya
-> hasil ringkasannya yang masuk ke aplikasi, jadi memorinya tetap hemat."
-
-> **[BELUM TERISI: penanganan duplikat]** satu kalimat tentang aturan dan jumlah baris yang dibuang.
+> Contohnya kueri ini, yang menghitung perjalanan dan rata-rata tarif per borough. Hanya hasil
+> ringkasannya yang masuk ke aplikasi, jadi memorinya hemat.
 >
-> **[BELUM TERISI: analitik lanjutan]** dua kalimat: apa yang diprediksi, pembagian data latih dan
-> uji, lalu metriknya dan apa artinya.
+> Kami juga melatih model gradient boosting untuk memprediksi jumlah penjemputan per zona per jam,
+> sehari ke depan. Model dilatih dengan data sampai Mei dan diuji di bulan Juni. RMSE-nya 17,5,
+> atau 28 persen lebih rendah daripada menebak dengan angka minggu lalu. Rata-rata melesetnya
+> sekitar 8 penjemputan."
 
 ## 1:00–2:30 — Demo dashboard (Tengku)
 
