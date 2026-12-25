@@ -135,14 +135,14 @@ def ambil_sampel(f: Filter, n: int = 50_000):
 # Format angka gaya Indonesia dan gaya grafik
 # ---------------------------------------------------------------------------
 
-BIRU, ORANYE, UNGU, HIJAU = "#3B82D6", "#E0762B", "#8B4FCF", "#4F9A35"
-PUDAR = "#C9C3D3"
+# Hitam aspal untuk data utama, kuning taksi untuk sorotan, abu-abu untuk pembanding.
+ASPAL, KUNING, PUDAR = "#1B1D29", "#FFC629", "#C5C9D3"
 # Warna tetap per borough, supaya tidak berubah saat filter diganti.
 WARNA_BOROUGH = {
-    "Manhattan": BIRU,
-    "Queens": ORANYE,
-    "Brooklyn": UNGU,
-    "Bronx": HIJAU,
+    "Manhattan": "#3B82D6",
+    "Queens": "#E0762B",
+    "Brooklyn": "#8B4FCF",
+    "Bronx": "#4F9A35",
     "Staten Island": "#D1457F",
 }
 WARNA_LAIN = "#8A8296"
@@ -181,44 +181,36 @@ def tampilkan(fig: go.Figure, judul: str, x: str, y: str, kunci: str, tinggi: in
     """Menerapkan gaya yang sama ke semua grafik: judul, label sumbu, dan format angka."""
     fig.update_layout(
         template="plotly_white",
-        title=dict(text=f"<b>{judul}</b>", font=dict(size=17, color="#433A4D"), x=0, xref="container", y=0.98, yanchor="top"),
-        font=dict(family="Nunito, sans-serif", size=13, color="#665C72"),
+        title=dict(text=f"<b>{judul}</b>", font=dict(size=15, color="#1B1D29"), x=0, xref="container", y=0.98, yanchor="top"),
+        font=dict(family="Overpass, sans-serif", size=13, color="#565B6B"),
         height=tinggi,
         margin=dict(t=84 if len(fig.data) > 1 else 56, b=10, l=10, r=16),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         separators=",.",
         bargap=0.28,
-        barcornerradius=5,
-        hoverlabel=dict(font=dict(family="Nunito, sans-serif", size=13)),
+        barcornerradius=3,
+        hoverlabel=dict(font=dict(family="Overpass, sans-serif", size=13)),
         legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0, title_text=""),
     )
     mendatar = fig.data[0].type == "bar" and fig.data[0].orientation == "h"
-    sumbu = dict(automargin=True, gridcolor="#ECE9F1", zeroline=False, exponentformat="none", separatethousands=True)
+    sumbu = dict(automargin=True, gridcolor="rgba(27,29,41,0.1)", zeroline=False, exponentformat="none", separatethousands=True)
     fig.update_xaxes(title_text=x, showgrid=mendatar, **sumbu)
     fig.update_yaxes(title_text=y, showgrid=not mendatar, **sumbu)
     st.plotly_chart(fig, width="stretch", theme=None, key=kunci, config={"displayModeBar": False})
 
 
-def cerita(judul: str, isi: str, warna: str, catatan: str = "") -> None:
-    """Judul besar dan narasi insight di samping grafik."""
+def cerita(topik: str, judul: str, isi: str, catatan: str = "") -> None:
+    """Rambu topik, judul temuan, dan narasi insight di atas grafik."""
     tambahan = f'<p class="catatan">{catatan}</p>' if catatan else ""
-    st.html(f'<div class="cerita {warna}"><h2>{judul}</h2><p>{isi}</p>{tambahan}</div>')
+    st.html(f'<div class="cerita"><span class="rambu">{topik}</span><h3>{judul}</h3><p>{isi}</p>{tambahan}</div>')
 
 
 # ---------------------------------------------------------------------------
-# Navigasi & pemeriksaan dataset
+# Gaya & pemeriksaan dataset
 # ---------------------------------------------------------------------------
 
 st.html(ROOT / "assets" / "gaya.css")
-
-with st.container(key="pita_nav"):
-    st.html(
-        '<div class="navigasi"><div class="merek">taksi nyc</div><nav aria-label="Navigasi halaman">'
-        '<a class="pil" href="#ringkasan">Ringkasan</a>'
-        '<a class="pil" href="#cerita">Cerita data</a>'
-        '<a class="pil" href="#eksplorasi">Eksplorasi</a></nav></div>'
-    )
 
 # Di Streamlit Community Cloud, konfigurasi non-rahasia bisa disimpan di Secrets.
 try:
@@ -313,27 +305,24 @@ st.sidebar.caption(
 # ---------------------------------------------------------------------------
 
 with st.container(key="pita_hero"):
-    kolom_gambar, kolom_teks = st.columns([1, 1.1], gap="large", vertical_alignment="center")
-    with kolom_gambar:
-        # st.html membuang tag <svg>, jadi ilustrasi disisipkan sebagai gambar data URI.
-        gambar_hero = base64.b64encode((ROOT / "assets" / "hero.svg").read_bytes()).decode()
-        st.html(
-            '<div class="hero-gambar"><div class="balon">Halo! Mau keliling New York lewat data?</div>'
-            f'<img src="data:image/svg+xml;base64,{gambar_hero}" '
-            'alt="Ilustrasi taksi kuning tersenyum di depan gedung-gedung kota"></div>'
-        )
-    with kolom_teks:
-        st.html(
-            '<div class="hero-teks"><h1>Ke mana taksi kuning New York pergi?</h1>'
-            "<p>Lihat kapan kota paling ramai, seberapa jauh orang bepergian, dan berapa yang mereka bayar. "
-            "Semua angka mengikuti filter di panel samping.</p>"
-            '<div class="hero-aksi"><a class="pil utama" href="#cerita">Baca cerita datanya</a>'
-            '<a class="pil" href="#eksplorasi">Jelajahi sendiri</a></div>'
-            '<div class="filter-aktif">Filter aktif '
-            f"<span>{tanggal_id(tgl_awal)} – {tanggal_id(tgl_akhir)}</span>"
-            f"<span>{len(borough_terpilih)} dari {len(semua_borough)} borough</span>"
-            f"<span>{len(metode_terpilih)} dari {len(semua_metode)} metode bayar</span></div></div>"
-        )
+    st.html(
+        '<div class="navigasi"><div class="merek">NYC Taxi 2024</div><nav aria-label="Navigasi halaman">'
+        '<a href="#ringkasan">Ringkasan</a><a href="#cerita">Temuan</a><a href="#eksplorasi">Eksplorasi</a></nav></div>'
+        '<div class="hero-teks"><h1>Membaca New York dari <em>argo taksinya</em></h1>'
+        "<p>Kapan kota paling ramai, seberapa jauh orang bepergian, dan berapa yang mereka bayar, "
+        "dihitung dari catatan perjalanan taksi kuning tahun 2024.</p>"
+        f'<p class="saring">{tanggal_id(tgl_awal)} – {tanggal_id(tgl_akhir)}, '
+        f"{len(borough_terpilih)} dari {len(semua_borough)} borough, "
+        f"{len(metode_terpilih)} dari {len(semua_metode)} metode bayar. Ubah lewat panel samping.</p></div>"
+    )
+
+with st.container(key="pita_jalan"):
+    # st.html membuang tag <svg>, jadi ilustrasi disisipkan sebagai gambar data URI.
+    gambar_hero = base64.b64encode((ROOT / "assets" / "hero.svg").read_bytes()).decode()
+    st.html(
+        f'<img class="jalan" src="data:image/svg+xml;base64,{gambar_hero}" '
+        'alt="Taksi kuning melaju di jalan kota pada malam hari">'
+    )
 
 if not borough_terpilih or not metode_terpilih:
     with st.container(key="pita_pesan"):
@@ -385,85 +374,45 @@ with st.spinner("Menyiapkan cerita data..."):
     pdf_borough = ambil_ringkasan_borough(filter_aktif).to_pandas()
     pdf_metode = ambil_metode_bayar(filter_aktif).to_pandas()
 
-# --- Cerita 1: jam tersibuk ---
-with st.container(key="pita_cerita1"):
-    st.html('<div id="cerita"></div>')
+with st.container(key="pita_temuan"):
+    st.html(
+        '<div class="pembuka" id="cerita"><h2>Lima hal yang terlihat dari datanya</h2>'
+        "<p>Angka di setiap kartu dihitung ulang saat filter berubah.</p></div>"
+    )
+
+    # --- Baris 1: jam tersibuk dan dini hari ---
     per_jam = pdf_heat.sum(axis=0)
     per_jam.index = per_jam.index.astype(int)
     jam_puncak, jam_sepi = int(per_jam.idxmax()), int(per_jam.idxmin())
-    kolom_kartu, kolom_narasi = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    with kolom_kartu, st.container(key="kartu_jam"):
-        fig = go.Figure(
-            go.Bar(
-                x=per_jam.index,
-                y=per_jam.values,
-                marker_color=[ORANYE if j == jam_puncak else BIRU for j in per_jam.index],
-                hovertemplate="Pukul %{x}.00<br>%{y:,} perjalanan<extra></extra>",
-            )
-        )
-        fig.update_xaxes(tickvals=list(range(0, 24, 3)))
-        tampilkan(fig, "Jumlah perjalanan per jam", "Jam penjemputan", "Perjalanan", "g_jam")
-    with kolom_narasi:
+    kolom_malam = [k for k in pdf_heat.columns if int(k) < 5]
+    total_hari = pdf_heat.sum(axis=1)
+    porsi_malam = (100 * pdf_heat[kolom_malam].sum(axis=1) / total_hari.where(total_hari > 0)).dropna()
+    hari_malam, hari_tenang = porsi_malam.idxmax(), porsi_malam.idxmin()
+    kolom_lebar, kolom_sempit = st.columns([1.6, 1])
+    with kolom_lebar, st.container(key="kartu_jam", height="stretch"):
         banding = (
             f", atau {angka(per_jam.max() / per_jam.min(), 1)} kali jam tersepi (pukul {jam_sepi}.00)"
             if per_jam.min() > 0
             else ""
         )
         cerita(
-            f"paling ramai pukul {jam_puncak}.00",
+            "Jam sibuk",
+            f"Paling ramai pukul {jam_puncak}.00",
             f"Jam ini mencatat <strong>{angka(per_jam.max())} perjalanan</strong>{banding}. "
             f"Porsinya {angka(100 * per_jam.max() / per_jam.sum(), 1)}% dari seluruh perjalanan, "
             "jadi di jam inilah armada paling dibutuhkan.",
-            "biru",
         )
-
-# --- Cerita 2: jarak pendek ---
-with st.container(key="pita_cerita2"):
-    persen_dekat = 100 * pdf_hist.loc[pdf_hist["bin_mil"] < 3, "perjalanan"].sum() / pdf_hist["perjalanan"].sum()
-    persen_jauh = 100 * pdf_hist.loc[pdf_hist["bin_mil"] >= 10, "perjalanan"].sum() / pdf_hist["perjalanan"].sum()
-    kolom_narasi, kolom_kartu = st.columns([1, 1.15], gap="large", vertical_alignment="center")
-    with kolom_narasi:
-        cerita(
-            "kebanyakan cuma dekat" if persen_dekat >= 50 else "banyak yang pergi jauh",
-            f"<strong>{angka(persen_dekat, 1)}% perjalanan</strong> kurang dari 3 mil (sekitar 4,8 km), "
-            f"sedangkan yang mencapai 10 mil atau lebih {angka(persen_jauh, 1)}%. "
-            f"Rata-rata jaraknya {angka(kpi['rata_jarak'], 2)} mil dengan waktu tempuh {angka(kpi['rata_durasi'], 1)} menit.",
-            "hijau",
-        )
-    with kolom_kartu, st.container(key="kartu_jarak"):
         fig = go.Figure(
             go.Bar(
-                x=pdf_hist["bin_mil"] + 0.5,
-                y=pdf_hist["perjalanan"],
-                marker_color=[HIJAU if b < 3 else PUDAR for b in pdf_hist["bin_mil"]],
-                customdata=[("30 mil atau lebih" if b >= 30 else f"{b:.0f}–{b + 1:.0f} mil") for b in pdf_hist["bin_mil"]],
-                hovertemplate="%{customdata}<br>%{y:,} perjalanan<extra></extra>",
+                x=per_jam.index,
+                y=per_jam.values,
+                marker_color=[KUNING if j == jam_puncak else ASPAL for j in per_jam.index],
+                hovertemplate="Pukul %{x}.00<br>%{y:,} perjalanan<extra></extra>",
             )
         )
-        tampilkan(fig, "Sebaran jarak tempuh", "Jarak (mil)", "Perjalanan", "g_jarak")
-        st.caption("Hijau: di bawah 3 mil. Jarak 30 mil ke atas digabung di batang terakhir.")
-
-# --- Cerita 3: dini hari ---
-with st.container(key="pita_cerita3"):
-    kolom_malam = [k for k in pdf_heat.columns if int(k) < 5]
-    total_hari = pdf_heat.sum(axis=1)
-    porsi_malam = (100 * pdf_heat[kolom_malam].sum(axis=1) / total_hari.where(total_hari > 0)).dropna()
-    hari_malam, hari_tenang = porsi_malam.idxmax(), porsi_malam.idxmin()
-    kolom_kartu, kolom_narasi = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    with kolom_kartu, st.container(key="kartu_malam"):
-        fig = go.Figure(
-            go.Bar(
-                x=porsi_malam.index,
-                y=porsi_malam.values,
-                marker_color=[UNGU if h == hari_malam else PUDAR for h in porsi_malam.index],
-                text=[f"{angka(v, 1)}%" for v in porsi_malam.values],
-                textposition="outside",
-                cliponaxis=False,
-                hovertemplate="%{x}<br>%{y:.1f}% perjalanan hari itu<extra></extra>",
-            )
-        )
-        tampilkan(fig, "Porsi perjalanan pukul 00.00–04.59", "Hari", "Persen dari perjalanan hari itu", "g_malam")
-    with kolom_narasi:
+        fig.update_xaxes(tickvals=list(range(0, 24, 3)))
+        tampilkan(fig, "Jumlah perjalanan per jam", "Jam penjemputan", "Perjalanan", "g_jam", tinggi=450)
+    with kolom_sempit, st.container(key="kartu_malam", height="stretch"):
         isi_malam = (
             f"Pada hari {hari_malam}, <strong>{angka(porsi_malam.max(), 1)}% perjalanan</strong> "
             "dimulai antara tengah malam dan pukul 5 pagi."
@@ -471,17 +420,89 @@ with st.container(key="pita_cerita3"):
         if hari_malam != hari_tenang:
             isi_malam += f" Pada hari {hari_tenang} porsinya {angka(porsi_malam.min(), 1)}%."
         cerita(
-            f"dini hari {hari_malam} paling hidup",
+            "Dini hari",
+            f"{hari_malam} dini hari paling hidup",
             isi_malam,
-            "malam",
             "Porsi dihitung per hari, sehingga hari yang muncul lebih sering di rentang tanggal tidak diuntungkan.",
         )
+        fig = go.Figure(
+            go.Bar(
+                x=porsi_malam.index,
+                y=porsi_malam.values,
+                marker_color=[ASPAL if h == hari_malam else PUDAR for h in porsi_malam.index],
+                text=[f"{angka(v, 1)}%" for v in porsi_malam.values],
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="%{x}<br>%{y:.1f}% perjalanan hari itu<extra></extra>",
+            )
+        )
+        tampilkan(fig, "Porsi perjalanan pukul 00.00–04.59", "Hari", "Persen dari perjalanan hari itu", "g_malam")
 
-# --- Cerita 4: borough ---
-with st.container(key="pita_cerita4"):
+    # --- Baris 2: jarak, kartu kuning selebar halaman ---
+    persen_dekat = 100 * pdf_hist.loc[pdf_hist["bin_mil"] < 3, "perjalanan"].sum() / pdf_hist["perjalanan"].sum()
+    persen_jauh = 100 * pdf_hist.loc[pdf_hist["bin_mil"] >= 10, "perjalanan"].sum() / pdf_hist["perjalanan"].sum()
+    with st.container(key="kartu_jarak"):
+        kolom_narasi, kolom_grafik = st.columns([1, 1.5], gap="large", vertical_alignment="center")
+        with kolom_narasi:
+            cerita(
+                "Jarak tempuh",
+                "Kebanyakan cuma pergi dekat" if persen_dekat >= 50 else "Banyak yang pergi jauh",
+                f"<strong>{angka(persen_dekat, 1)}% perjalanan</strong> kurang dari 3 mil (sekitar 4,8 km), "
+                f"sedangkan yang mencapai 10 mil atau lebih {angka(persen_jauh, 1)}%. "
+                f"Rata-rata jaraknya {angka(kpi['rata_jarak'], 2)} mil dengan waktu tempuh {angka(kpi['rata_durasi'], 1)} menit.",
+            )
+        with kolom_grafik:
+            fig = go.Figure(
+                go.Bar(
+                    x=pdf_hist["bin_mil"] + 0.5,
+                    y=pdf_hist["perjalanan"],
+                    marker_color=[ASPAL if b < 3 else "#D9A200" for b in pdf_hist["bin_mil"]],
+                    customdata=[("30 mil atau lebih" if b >= 30 else f"{b:.0f}–{b + 1:.0f} mil") for b in pdf_hist["bin_mil"]],
+                    hovertemplate="%{customdata}<br>%{y:,} perjalanan<extra></extra>",
+                )
+            )
+            tampilkan(fig, "Sebaran jarak tempuh", "Jarak (mil)", "Perjalanan", "g_jarak")
+            st.caption("Hitam: di bawah 3 mil. Jarak 30 mil ke atas digabung di batang terakhir.")
+
+    # --- Baris 3: pembayaran dan borough ---
     utama = pdf_borough.iloc[0]
-    kolom_narasi, kolom_kartu = st.columns([1, 1.15], gap="large", vertical_alignment="center")
-    with kolom_narasi:
+    metode_utama = pdf_metode.iloc[0]
+    kolom_sempit, kolom_lebar = st.columns([1, 1.6])
+    with kolom_sempit, st.container(key="kartu_bayar", height="stretch"):
+        isi_bayar = (
+            f"<strong>{angka(metode_utama['persen'], 1)}% perjalanan</strong> memakai metode "
+            f"{metode_utama['metode_bayar'].lower()}."
+        )
+        if "Kartu Kredit" in set(pdf_metode["metode_bayar"]):
+            tip_kartu = pdf_metode.set_index("metode_bayar").loc["Kartu Kredit", "rata_tip"]
+            isi_bayar += (
+                f" Penumpang yang memakai kartu kredit memberi tip rata-rata {usd(tip_kartu, 2)}, "
+                f"atau {angka(kpi['rata_tip_persen'], 1)}%."
+            )
+        cerita(
+            "Pembayaran",
+            f"{metode_utama['metode_bayar'].capitalize()} paling sering dipakai",
+            isi_bayar,
+            "TLC tidak mencatat tip tunai, jadi tip yang hampir nol pada pembayaran tunai "
+            "bukan berarti penumpangnya tidak memberi tip.",
+        )
+        pdf_urut = pdf_metode.sort_values("persen")
+        fig = go.Figure(
+            go.Bar(
+                x=pdf_urut["persen"],
+                y=pdf_urut["metode_bayar"],
+                orientation="h",
+                marker_color=[ASPAL if m == metode_utama["metode_bayar"] else PUDAR for m in pdf_urut["metode_bayar"]],
+                text=[f"{angka(v, 1)}%" for v in pdf_urut["persen"]],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=pdf_urut["perjalanan"],
+                hovertemplate="%{y}<br>%{customdata:,} perjalanan<extra></extra>",
+            )
+        )
+        fig.update_xaxes(range=[0, pdf_urut["persen"].max() * 1.18])
+        tampilkan(fig, "Porsi metode pembayaran", "Persen perjalanan", "Metode pembayaran", "g_bayar")
+    with kolom_lebar, st.container(key="kartu_borough", height="stretch"):
         isi_borough = (
             f"<strong>{angka(utama['persen_perjalanan'], 1)}% penjemputan</strong> terjadi di {utama['borough']}, "
             f"dengan rata-rata tarif {usd(utama['rata_tarif'], 2)}."
@@ -496,8 +517,7 @@ with st.container(key="pita_cerita4"):
                 f" untuk jarak {angka(lain['rata_jarak'], 1)} mil"
                 f" (di {utama['borough']} {angka(utama['rata_jarak'], 1)} mil)."
             )
-        cerita(f"{utama['borough']} jadi pusatnya", isi_borough, "bata")
-    with kolom_kartu, st.container(key="kartu_borough"):
+        cerita("Wilayah", f"{utama['borough']} jadi pusatnya", isi_borough)
         ukuran_borough = st.segmented_control(
             "Ukuran per borough",
             ["Perjalanan", "Pendapatan", "Rata-rata tarif"],
@@ -526,53 +546,13 @@ with st.container(key="pita_cerita4"):
         fig.update_xaxes(range=[0, pdf_urut[kolom_ukuran].max() * 1.22])
         tampilkan(fig, f"{ukuran_borough} per borough penjemputan", sumbu_ukuran, "Borough", "g_borough")
 
-# --- Cerita 5: pembayaran ---
-with st.container(key="pita_cerita5"):
-    metode_utama = pdf_metode.iloc[0]
-    kolom_kartu, kolom_narasi = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    with kolom_kartu, st.container(key="kartu_bayar"):
-        pdf_urut = pdf_metode.sort_values("persen")
-        fig = go.Figure(
-            go.Bar(
-                x=pdf_urut["persen"],
-                y=pdf_urut["metode_bayar"],
-                orientation="h",
-                marker_color=[UNGU if m == metode_utama["metode_bayar"] else PUDAR for m in pdf_urut["metode_bayar"]],
-                text=[f"{angka(v, 1)}%" for v in pdf_urut["persen"]],
-                textposition="outside",
-                cliponaxis=False,
-                customdata=pdf_urut["perjalanan"],
-                hovertemplate="%{y}<br>%{customdata:,} perjalanan<extra></extra>",
-            )
-        )
-        fig.update_xaxes(range=[0, pdf_urut["persen"].max() * 1.18])
-        tampilkan(fig, "Porsi metode pembayaran", "Persen perjalanan", "Metode pembayaran", "g_bayar")
-    with kolom_narasi:
-        isi_bayar = (
-            f"<strong>{angka(metode_utama['persen'], 1)}% perjalanan</strong> memakai metode "
-            f"{metode_utama['metode_bayar'].lower()}."
-        )
-        if "Kartu Kredit" in set(pdf_metode["metode_bayar"]):
-            tip_kartu = pdf_metode.set_index("metode_bayar").loc["Kartu Kredit", "rata_tip"]
-            isi_bayar += (
-                f" Penumpang yang memakai kartu kredit memberi tip rata-rata {usd(tip_kartu, 2)}, "
-                f"atau {angka(kpi['rata_tip_persen'], 1)}%."
-            )
-        cerita(
-            f"{metode_utama['metode_bayar'].lower()} paling sering dipakai",
-            isi_bayar,
-            "ungu",
-            "TLC tidak mencatat tip tunai, jadi tip yang hampir nol pada pembayaran tunai "
-            "bukan berarti penumpangnya tidak memberi tip.",
-        )
-
 # ---------------------------------------------------------------------------
 # Eksplorasi
 # ---------------------------------------------------------------------------
 
 with st.container(key="pita_eksplorasi"):
     st.html(
-        '<div class="pembuka" id="eksplorasi"><h2>jelajahi sendiri</h2>'
+        '<div class="pembuka" id="eksplorasi"><h2>Jelajahi sendiri</h2>'
         "<p>Pilih topik di bawah. Grafik dan tabel mengikuti filter yang sama.</p></div>"
     )
     tab_tren, tab_distribusi, tab_zona, tab_tabel = st.tabs(
@@ -602,7 +582,7 @@ with st.container(key="pita_eksplorasi"):
                         x=pdf_tren["tanggal"],
                         y=pdf_tren[kolom_tren],
                         name="Harian",
-                        marker_color="#BCD8F5",
+                        marker_color="#FFDD80",
                         hovertemplate=f"{awalan}%{{y:,.0f}}",
                     ),
                     go.Scatter(
@@ -610,7 +590,7 @@ with st.container(key="pita_eksplorasi"):
                         y=pdf_tren[f"ma_7d_{kolom_tren}"],
                         name="Rata-rata bergerak 7 hari",
                         mode="lines",
-                        line=dict(color=ORANYE, width=2.5),
+                        line=dict(color=ASPAL, width=2.5),
                         hovertemplate=f"{awalan}%{{y:,.0f}}",
                     ),
                 ]
@@ -642,7 +622,7 @@ with st.container(key="pita_eksplorasi"):
                 go.Bar(
                     x=[label_bulan(b) for b in pdf_bulanan["bulan"]],
                     y=pdf_bulanan["perjalanan"],
-                    marker_color=BIRU,
+                    marker_color=ASPAL,
                     text=["" if v != v else f"{'+' if v >= 0 else ''}{angka(v, 1)}%" for v in tumbuh],
                     textposition="outside",
                     cliponaxis=False,
@@ -663,7 +643,7 @@ with st.container(key="pita_eksplorasi"):
                     z=pdf_heat.values,
                     x=[int(c) for c in pdf_heat.columns],
                     y=pdf_heat.index.tolist(),
-                    colorscale=[[0, "#EEF6FE"], [0.5, "#6FA8E4"], [1, "#1D4C8A"]],
+                    colorscale=[[0, "#FFF6DC"], [0.5, "#E5A100"], [1, "#4A2F00"]],
                     colorbar=dict(title="Perjalanan", thickness=12),
                     xgap=2,
                     ygap=2,
@@ -719,7 +699,7 @@ with st.container(key="pita_eksplorasi"):
                         x=pdf_urut["persen_outlier"],
                         y=pdf_urut["pu_borough"],
                         orientation="h",
-                        marker_color=ORANYE,
+                        marker_color=ASPAL,
                         text=[f"{angka(v, 1)}%" for v in pdf_urut["persen_outlier"]],
                         textposition="outside",
                         cliponaxis=False,
@@ -732,7 +712,7 @@ with st.container(key="pita_eksplorasi"):
                 persen_total = 100 * pdf_anomali["jumlah_outlier"].sum() / pdf_anomali["jumlah_sampel"].sum()
                 st.markdown(
                     f"**{angka(persen_total, 1)}% sampel** berada di luar batas wajar borough-nya. "
-                    "Batasnya Q1 − 1,5·IQR sampai Q3 + 1,5·IQR. Pencilan belum tentu salah catat, "
+                    "Batasnya Q1 − 1,5 × IQR sampai Q3 + 1,5 × IQR. Pencilan belum tentu salah catat, "
                     "bisa juga perjalanan jauh yang memang jarang."
                 )
                 with st.expander("Lihat tabel anomali"):
@@ -745,7 +725,7 @@ with st.container(key="pita_eksplorasi"):
                 go.Bar(
                     x=pdf_metode["metode_bayar"],
                     y=pdf_metode["rata_tip"],
-                    marker_color=UNGU,
+                    marker_color=ASPAL,
                     text=[usd(v, 2) for v in pdf_metode["rata_tip"]],
                     textposition="outside",
                     cliponaxis=False,
@@ -787,7 +767,7 @@ with st.container(key="pita_eksplorasi"):
                     x=pdf_rute["perjalanan"],
                     y=pdf_rute["rute"],
                     orientation="h",
-                    marker_color=BIRU,
+                    marker_color=ASPAL,
                     customdata=pdf_rute[["rata_durasi", "rata_tarif"]],
                     hovertemplate=(
                         "%{y}<br>%{x:,} perjalanan<br>%{customdata[0]:.1f} menit, "

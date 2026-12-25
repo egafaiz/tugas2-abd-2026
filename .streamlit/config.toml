@@ -1,18 +1,18 @@
-# Tema dashboard: huruf membulat, warna cerah, dan sudut kartu yang besar.
+# Tema dashboard: kuning taksi, hitam aspal, dan huruf rambu jalan (Overpass).
 [theme]
 base = "light"
-font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap"
-primaryColor = "#B9501F"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F6F4FA"
-textColor = "#433A4D"
-borderColor = "#D5D0DD"
-baseRadius = "0.75rem"
+font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap"
+primaryColor = "#1B1D29"
+backgroundColor = "#F4F5F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B1D29"
+borderColor = "#D9DCE3"
+baseRadius = "0.5rem"
 showWidgetBorder = true
 
 [theme.sidebar]
-backgroundColor = "#FFFBF2"
-secondaryBackgroundColor = "#FFFFFF"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5F7"
 
 [browser]
 gatherUsageStats = false
