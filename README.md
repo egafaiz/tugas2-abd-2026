@@ -11,8 +11,9 @@ Laporan dan kode tim untuk **Tugas 2** mata kuliah **Analisis Big Data** (S1 Tek
 | Aspek | Keterangan |
 |-------|------------|
 | **Sumber data** | [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page), Yellow Taxi, Januari–Juni 2024 |
-| **Skala** | 19.657.682 perjalanan setelah dibersihkan, 378 MB Parquet |
+| **Skala** | 19.657.417 perjalanan setelah dibersihkan, 378 MB Parquet |
 | **Pengolahan** | DuckDB membersihkan data mentah dan menyimpannya sebagai Parquet berpartisi per bulan; Polars mengolah hasil agregasi |
+| **Model** | Gradient boosting untuk memprediksi permintaan per zona dan jam, 24 jam ke depan (RMSE 17,47 di data uji) |
 | **Dashboard** | Streamlit dan Plotly, dengan filter tanggal, borough, dan metode pembayaran |
 | **Publikasi** | Data di HuggingFace Datasets, aplikasi di Streamlit Community Cloud |
 
@@ -136,6 +137,11 @@ python scripts/build_dataset.py      # cleaning + join zona, simpan Parquet berp
 Tanpa internet, jalankan `python scripts/generate_sample.py` (data sintetis berskema sama) sebelum `build_dataset.py`.
 Detail dataset dan skema kolom ada di [`data/README.md`](data/README.md).
 
+**Melatih ulang model (opsional):**
+```bash
+python scripts/latih_model.py        # hasil evaluasi ditulis ke data/hasil_model.json
+```
+
 ### 1. Menjalankan Langsung dengan Python (Lokal)
 ```bash
 pip install -r requirements.txt
@@ -184,7 +190,8 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 │       ├── lint_check.yml       # CI GitHub Actions: compile, lint, test
 │       └── jaga_app_aktif.yml   # Cron setiap 6 jam: jaga dashboard Streamlit tetap aktif
 ├── data/
-│   └── README.md                # Petunjuk pengunduhan dataset besar
+│   ├── README.md                # Petunjuk pengunduhan dataset besar
+│   └── hasil_model.json         # Hasil evaluasi model prediksi
 ├── docs/
 │   ├── architecture.md          # Dokumen Pitch & Arsitektur Data Product (Phase 1)
 │   ├── tutorial_deploy.md       # Tutorial deploy & CI/CD dari template (Phase 3)
@@ -195,13 +202,17 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 │   ├── download_data.py         # Unduh data mentah TLC ke data/raw/
 │   ├── generate_sample.py       # Data sintetis untuk uji coba offline
 │   ├── build_dataset.py         # Cleaning DuckDB → Parquet berpartisi per bulan
+│   ├── latih_model.py           # Latih, pilih parameter, dan uji model prediksi
 │   └── start_space.py           # Entrypoint Docker: siapkan data lalu jalankan Streamlit
 ├── src/
 │   ├── pipeline.py              # Koneksi DuckDB + view `trips` dan `zones`
 │   ├── queries.py               # Kueri analitik DuckDB (KPI, tren, zona, distribusi)
+│   ├── prediksi.py              # Fitur, model, dan metrik prediksi permintaan
 │   └── transforms.py            # Transformasi Polars (moving average, lag, pivot, IQR)
 ├── tests/
-│   └── test_queries.py          # Test otomatis (pytest), dijalankan CI
+│   ├── test_build_dataset.py    # Test aturan validasi dan duplikat
+│   ├── test_prediksi.py         # Test fitur, pembagian data, dan metrik model
+│   └── test_queries.py          # Test kueri dashboard
 ├── assets/
 │   ├── gaya.css                 # Gaya tampilan dashboard
 │   └── hero.svg                 # Ilustrasi bagian atas dashboard
@@ -226,13 +237,41 @@ Semua angka berasal dari [dashboard live](https://nyc-taxi-2024.streamlit.app) t
 4. **Queens kecil jumlahnya, besar pendapatannya.** Manhattan mencakup 89,4% penjemputan dan Queens hanya 8,8%, tetapi Queens menghasilkan $125,7 juta dari total $552,4 juta (sekitar 22,8%). Rata-rata tarifnya $53,07 untuk 12,6 mil, dibanding $15,83 untuk 2,4 mil di Manhattan. Dua bandara di Queens, JFK dan LaGuardia, masuk 10 zona penjemputan teratas, sehingga perjalanan bandara kemungkinan menjadi penyebab utamanya. *(Grafik: Perjalanan, Pendapatan, dan Rata-rata tarif per borough; 10 zona penjemputan teratas)*
 5. **Kartu kredit mendominasi, dan data tip hanya lengkap untuk kartu.** Kartu kredit dipakai di 76,2% perjalanan dan tunai 13,5%. Tip pengguna kartu rata-rata $4,28, atau 25,3% dari tarif. TLC tidak mencatat tip tunai, jadi tip yang hampir nol pada pembayaran tunai tidak berarti penumpangnya tidak memberi tip. *(Grafik: Porsi metode pembayaran; Rata-rata tip yang tercatat)*
 
+### Prediksi Permintaan Taksi
+
+Model memprediksi **jumlah penjemputan per zona per jam, 24 jam ke depan**, supaya operator bisa menempatkan armada sehari sebelumnya. Data dibagi menurut waktu, bukan diacak, agar model tidak melihat masa depan:
+
+| Bagian | Periode (2024) | Baris (zona × jam) | Kegunaan |
+|--------|----------------|-------------------:|----------|
+| Latih | 15 Januari–30 April | 243.960 | Melatih model |
+| Validasi | Mei | 70.680 | Memilih parameter |
+| Uji | Juni | 68.400 | Dinilai satu kali di akhir, setelah model dilatih ulang dengan data latih dan validasi |
+
+Hasil di data uji:
+
+| Metode | RMSE | MAE | WAPE | R² |
+|--------|-----:|----:|-----:|---:|
+| **Gradient boosting** | **17,47** | **8,25** | **16,7%** | **0,954** |
+| Pembanding: jam yang sama minggu lalu | 24,25 | 11,12 | 22,5% | 0,911 |
+| Pembanding: rata-rata jam yang sama 7 hari | 30,14 | 13,65 | 27,6% | 0,862 |
+| Pembanding: jam yang sama kemarin | 33,66 | 14,67 | 29,7% | 0,828 |
+
+- **Artinya:** tebakan model rata-rata meleset sekitar 8 penjemputan per zona per jam, dan RMSE-nya 28% lebih rendah daripada pembanding terbaik. Untuk total harian, galatnya 5,6%, sedangkan pembanding minggu lalu 9,6%.
+- **Fitur terpenting** adalah permintaan pada jam yang sama minggu lalu, disusul rata-rata jam yang sama selama 7 hari.
+- **Cakupan:** 95 zona dengan rata-rata minimal satu penjemputan per jam. Zona ini memuat 99% perjalanan.
+- **Hemat memori:** DuckDB meringkas 19,7 juta perjalanan menjadi 383 ribu baris (16 MB) dan menghitung fitur lag di SQL. Puncak memori seluruh proses latih dan uji sekitar 360 MB.
+- **Kelemahan:** model terlalu rendah pada 1–3 Juni kemungkinan karena fiturnya masih memuat pekan libur Memorial Day yang sepi. Cuaca dan acara kota belum dipakai, dan pengujian baru mencakup satu bulan.
+
+Kode ada di [`src/prediksi.py`](src/prediksi.py) dan [`scripts/latih_model.py`](scripts/latih_model.py); hasil lengkapnya di [`data/hasil_model.json`](data/hasil_model.json).
+
 ### Keterbatasan Analisis
 
 - Data hanya mencakup taksi kuning selama enam bulan, sehingga tidak mewakili seluruh transportasi New York dan belum bisa menunjukkan pola musiman setahun penuh.
 - Catatan perjalanan dikirim oleh penyedia teknologi argo. TLC [tidak menjamin akurasinya](https://www.nyc.gov/assets/tlc/downloads/pdf/trip_record_user_guide.pdf).
-- Pembersihan membuang jarak, tarif, durasi, dan tanggal yang tidak wajar (aturannya di [`data/README.md`](data/README.md)), tetapi belum memeriksa baris duplikat.
+- Pembersihan membuang jarak, tarif, durasi, dan tanggal yang tidak wajar (aturannya di [`data/README.md`](data/README.md)) dan baris duplikat. Hanya ada 1 duplikat di data enam bulan. Baris itu masih ada di dataset HuggingFace yang dibaca dashboard, dan tidak mengubah angka yang ditampilkan secara berarti.
+- Sekitar 204 ribu perjalanan (1%) punya baris pembatalan dengan nilai negatif di data TLC. Pembersihan membuang baris negatifnya, tetapi perjalanannya tetap dihitung, sehingga total pendapatan bisa terlalu tinggi sekitar $5,6 juta (1%).
 - Box plot, deteksi anomali IQR, dan tabel data memakai sampel acak 50.000 perjalanan, bukan seluruh data.
-- Analisis masih deskriptif dan belum memuat model prediktif.
+- Model prediksi baru diuji pada satu bulan (Juni 2024), jadi ketepatannya di musim lain belum diketahui.
 
 ---
 
@@ -357,8 +396,8 @@ Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rub
 - **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** Ya
 - **Alat yang digunakan:** Claude (Anthropic), lewat Claude Code
 - **Komponen yang dibantu AI pada commit akun @egafaiz:** Claude menulis sebagian besar isinya atas arahan Ega, dan commit terkait memuat keterangan `Co-Authored-By: Claude`.
-  - **Data dan pipeline:** pemilihan topik dan dataset, `docs/architecture.md`, `data/README.md`, skrip unduh dan pembersihan di `scripts/`, serta `src/pipeline.py`, `src/queries.py`, dan `src/transforms.py`.
-  - **Perbaikan dan test:** penyelesaian konflik dengan template dosen, `tests/test_queries.py`, dukungan kueri bersamaan, dan penghematan memori DuckDB.
+  - **Data dan pipeline:** pemilihan topik dan dataset, `docs/architecture.md`, `data/README.md`, skrip unduh dan pembersihan di `scripts/`, pemeriksaan duplikat, model prediksi (`src/prediksi.py`), serta `src/pipeline.py`, `src/queries.py`, dan `src/transforms.py`.
+  - **Perbaikan dan test:** penyelesaian konflik dengan template dosen, test di `tests/`, dukungan kueri bersamaan, dan penghematan memori DuckDB.
   - **Tampilan dashboard:** desain ulang `app.py`, tema, `assets/gaya.css`, ilustrasi `assets/hero.svg`, dan narasi lima temuan di dashboard.
   - **Laporan:** penyusunan README ini, termasuk Insight Utama dan Etika Data. Angkanya dicocokkan dengan dashboard live.
 - **Komponen yang dibantu AI pada commit akun @Trafit:** sama seperti di atas, Claude menulis sebagian besar isinya atas arahan Tengku.
