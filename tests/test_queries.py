@@ -7,6 +7,7 @@ Test memakai tabel `trips` kecil buatan sendiri, bukan dataset asli, sehingga bi
 GitHub Actions tanpa mengunduh data.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import duckdb
@@ -113,3 +114,21 @@ def test_pivot_jam_hari_lengkap_7x24(con):
     matriks = pivot_jam_hari(q.query_jam_hari(con))
     assert matriks.shape == (7, 25)  # kolom hari + 24 jam
     assert matriks.drop("hari").to_numpy().sum() == 100
+
+
+def test_ringkasan_borough_median_dan_persen(con):
+    hasil = q.query_ringkasan_borough(con)
+    assert hasil["median_tarif"].to_list() == pytest.approx([20.0] * 3)
+    assert hasil["persen_perjalanan"].sum() == pytest.approx(100.0)
+
+
+def test_satu_koneksi_melayani_kueri_bersamaan(con):
+    """Koneksi dibagi ke semua sesi Streamlit, jadi kueri paralel tidak boleh saling menolak."""
+
+    def satu_pengunjung(_):
+        q.rentang_tanggal(con)
+        q.daftar_borough(con)
+        return q.query_kpi(con)["total_perjalanan"]
+
+    with ThreadPoolExecutor(8) as pool:
+        assert list(pool.map(satu_pengunjung, range(100))) == [100] * 100
