@@ -361,5 +361,8 @@ Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rub
   - **Perbaikan dan test:** penyelesaian konflik dengan template dosen, `tests/test_queries.py`, dukungan kueri bersamaan, dan penghematan memori DuckDB.
   - **Tampilan dashboard:** desain ulang `app.py`, tema, `assets/gaya.css`, ilustrasi `assets/hero.svg`, dan narasi lima temuan di dashboard.
   - **Laporan:** penyusunan README ini, termasuk Insight Utama dan Etika Data. Angkanya dicocokkan dengan dashboard live.
-- **Commit akun @Trafit:** daftar di atas belum mencakup penggunaan AI pada commit Tengku. Keterangannya ditambahkan oleh Tengku sendiri.
+- **Komponen yang dibantu AI pada commit akun @Trafit:** sama seperti di atas, Claude menulis sebagian besar isinya atas arahan Tengku.
+  - **Dashboard:** versi awal `app.py`, termasuk filter, grafik, dan caching.
+  - **Data dan deploy:** pembacaan data dari HuggingFace Datasets dan batas memori di `src/pipeline.py`, `scripts/start_space.py`, serta penyesuaian `Dockerfile`.
+  - **Dokumen:** `docs/deploy_streamlit_cloud.md`, `docs/materi_presentasi.md`, dan `docs/naskah_video.md`.
 - **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.

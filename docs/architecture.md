@@ -2,7 +2,7 @@
 
 **Mata Kuliah:** Analisis Big Data  
 **Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
-**Nama Tim:** [Tuliskan Nama Tim]  
+**Nama Tim:** Muhammad Ega Faiz Fadlillah & Tengku Rabbani Fitrah Jayakaton  
 **Topik / Judul Produk Data:** Dashboard Analitik Mobilitas Taksi Perkotaan (NYC Yellow Taxi 2024)
 
 ---
