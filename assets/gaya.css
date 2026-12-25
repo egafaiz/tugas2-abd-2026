@@ -1,0 +1,69 @@
+/* Gaya dashboard: malam kota New York, kuning taksi, papan catur, dan rambu jalan hijau. */
+:root {
+  --aspal: #1b1d29;
+  --kuning: #ffc629;
+  --rambu: #0b6b4a;
+  --redup: #565b6b;
+  --garis: #d9dce3;
+}
+
+[data-testid="stMainBlockContainer"] { padding: 3.75rem 0 0; max-width: none; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] { gap: 0; }
+[data-testid="stHeader"] { background: var(--aspal); }
+[data-testid="stHeader"] button, [data-testid="stHeader"] a, [data-testid="stHeader"] span { color: #fff; }
+
+[class*="st-key-pita_"] { padding: 3rem max(1.5rem, calc((100% - 1180px) / 2)); }
+
+/* Hero: kota di malam hari, taksi melaju di bagian bawah */
+.st-key-pita_hero { background: var(--aspal); padding-top: 0.5rem; padding-bottom: 0; }
+.st-key-pita_jalan { background: var(--aspal); padding: 0 !important; }
+.navigasi { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem 2rem; }
+.merek { font-weight: 900; font-size: 1.15rem; color: var(--kuning); }
+.navigasi nav { display: flex; gap: 1.5rem; }
+.navigasi a, .navigasi a:visited { color: #d5d8e2; font-weight: 700; text-decoration: none; padding: 0.3rem 0; border-bottom: 3px solid transparent; }
+.navigasi a:hover { color: #fff; border-color: var(--kuning); }
+a:focus-visible { outline: 3px solid #4c8dff; outline-offset: 3px; }
+.hero-teks { padding: 3.2rem 0 0.5rem; }
+.hero-teks h1 { max-width: 15ch; font-size: clamp(2.6rem, 6.4vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -0.035em; color: #fff; margin: 0; padding: 0; }
+.hero-teks h1 em { font-style: normal; color: var(--kuning); }
+.hero-teks p { max-width: 56ch; font-size: 1.12rem; line-height: 1.6; color: #c5c9d6; margin: 1.2rem 0 0; }
+.hero-teks .saring { font-size: 0.95rem; color: #fff; font-weight: 700; margin-top: 0.8rem; }
+.jalan { display: block; width: 100%; height: clamp(190px, 21vw, 300px); object-fit: cover; object-position: 50% 100%; }
+
+/* KPI: sisi pintu taksi dengan garis papan catur */
+.st-key-pita_kpi { position: relative; background: var(--kuning); padding-top: 3.4rem; padding-bottom: 1.6rem; }
+.st-key-pita_kpi::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 28px;
+  background: conic-gradient(var(--aspal) 25%, #fff 0 50%, var(--aspal) 0 75%, #fff 0) 0 0 / 28px 28px;
+}
+[data-testid="stMetric"] { border-left: 4px solid var(--aspal); border-radius: 0; padding: 0 0 0 1rem; }
+[data-testid="stMetricLabel"] p { font-weight: 700; color: #3b3000; }
+[data-testid="stMetricValue"] { font-weight: 900; letter-spacing: -0.03em; color: var(--aspal); }
+.st-key-pita_kpi [data-testid="stCaptionContainer"] p { color: #3b3000; }
+
+/* Judul bagian */
+.pembuka h2 { font-size: clamp(1.9rem, 3.4vw, 2.7rem); font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; color: var(--aspal); margin: 0; padding: 0; }
+.pembuka p { max-width: 62ch; color: var(--redup); font-size: 1.05rem; margin: 0.5rem 0 0; }
+.st-key-pita_eksplorasi { background: #fff; border-top: 1px solid var(--garis); }
+
+/* Kartu cerita dan kartu grafik */
+[class*="st-key-kartu_"] { background: #fff; border: 1px solid var(--garis); border-radius: 0.9rem; padding: 1.4rem 1.5rem; }
+.st-key-kartu_jarak { background: var(--kuning); border-color: var(--kuning); }
+.rambu {
+  display: inline-block; background: var(--rambu); color: #fff; font-weight: 800; font-size: 0.86rem; line-height: 1;
+  padding: 0.5rem 0.7rem 0.4rem; border-radius: 0.3rem; box-shadow: inset 0 0 0 2px var(--rambu), inset 0 0 0 3px #fff;
+}
+.cerita h3 { font-size: 1.65rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.025em; color: var(--aspal); margin: 0.8rem 0 0; padding: 0; }
+.cerita p { font-size: 1rem; line-height: 1.6; color: var(--redup); margin: 0.5rem 0 0; }
+.cerita p strong { color: var(--aspal); }
+.cerita .catatan { font-size: 0.88rem; }
+.st-key-kartu_jarak .cerita h3 { font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.02; }
+.st-key-kartu_jarak .cerita p, .st-key-kartu_jarak [data-testid="stCaptionContainer"] p { color: #3b3000; }
+
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--redup); opacity: 1; }
+[data-testid="stTab"] p { font-weight: 800; font-size: 1rem; }
+
+@media (max-width: 640px) {
+  [class*="st-key-pita_"] { padding-inline: 1rem; }
+  .hero-teks { padding-top: 2rem; }
+}

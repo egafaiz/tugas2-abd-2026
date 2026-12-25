@@ -1,0 +1,18 @@
+# Tema dashboard: kuning taksi, hitam aspal, dan huruf rambu jalan (Overpass).
+[theme]
+base = "light"
+font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap"
+primaryColor = "#1B1D29"
+backgroundColor = "#F4F5F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B1D29"
+borderColor = "#D9DCE3"
+baseRadius = "0.5rem"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5F7"
+
+[browser]
+gatherUsageStats = false

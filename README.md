@@ -91,7 +91,7 @@ Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
 
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
+- **Live Dashboard (Streamlit Community Cloud):** https://nyc-taxi-2024.streamlit.app
 - **Dataset Olahan (HuggingFace Datasets):** https://huggingface.co/datasets/Fitruy/nyc-taxi-2024
 - **Video Presentasi (3–4 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
 
@@ -166,6 +166,11 @@ Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `r
 │   └── transforms.py            # Transformasi Polars (moving average, lag, pivot, IQR)
 ├── tests/
 │   └── test_queries.py          # Test otomatis (pytest), dijalankan CI
+├── assets/
+│   ├── gaya.css                 # Gaya tampilan dashboard
+│   └── hero.svg                 # Ilustrasi bagian atas dashboard
+├── .streamlit/
+│   └── config.toml              # Tema dashboard (warna, huruf, sudut)
 ├── app.py                       # Skrip utama aplikasi Streamlit
 ├── Dockerfile                   # Container untuk menjalankan lokal (bukan untuk deploy)
 ├── identitas.md                 # Nama, NIM, akun GitHub, dan peran anggota
