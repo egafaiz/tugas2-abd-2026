@@ -81,7 +81,7 @@ baris) yang dikirim ke Polars dan Streamlit.
 - Menyimpan hasil ke Parquet **berpartisi per bulan** (`PARTITION_BY (bulan)`), sehingga filter tanggal hanya
   membaca partisi yang relevan.
 - Kueri analitik berat di `src/queries.py`: KPI ringkasan, agregasi harian/bulanan, heatmap jam × hari,
-  Top-N zona dan rute, distribusi metode pembayaran, statistik per borough (`QUANTILE_CONT`), dan
+  Top-N zona dan rute, distribusi metode pembayaran, statistik per borough (`APPROX_QUANTILE`), dan
   window function (running total pendapatan, ranking zona per bulan).
 
 ### 4.2 Peran Polars (Transformasi Data)

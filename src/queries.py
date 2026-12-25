@@ -57,8 +57,10 @@ def _ke_polars(con: duckdb.DuckDBPyConnection, sql: str, param: dict[str, Any] |
     """Menjalankan SQL berparameter dan mengembalikan Polars DataFrame.
 
     Memakai `con.sql(..., params=...)` karena API ini tersedia di DuckDB 1.x maupun 2.x.
+    Setiap kueri memakai cursor sendiri karena satu koneksi dibagi ke semua sesi Streamlit,
+    dan DuckDB menolak dua kueri bersamaan pada koneksi yang sama.
     """
-    return con.sql(sql, params=param or {}).pl()
+    return con.cursor().sql(sql, params=param or {}).pl()
 
 
 # ---------------------------------------------------------------------------
@@ -67,15 +69,15 @@ def _ke_polars(con: duckdb.DuckDBPyConnection, sql: str, param: dict[str, Any] |
 
 def rentang_tanggal(con: duckdb.DuckDBPyConnection) -> tuple[date, date]:
     """Tanggal paling awal dan paling akhir di dataset (untuk slider tanggal)."""
-    return con.execute("SELECT MIN(tanggal), MAX(tanggal) FROM trips").fetchone()
+    return con.cursor().execute("SELECT MIN(tanggal), MAX(tanggal) FROM trips").fetchone()
 
 
 def daftar_borough(con: duckdb.DuckDBPyConnection) -> list[str]:
-    return [r[0] for r in con.execute("SELECT DISTINCT pu_borough FROM trips ORDER BY 1").fetchall()]
+    return [r[0] for r in con.cursor().execute("SELECT DISTINCT pu_borough FROM trips ORDER BY 1").fetchall()]
 
 
 def daftar_metode_bayar(con: duckdb.DuckDBPyConnection) -> list[str]:
-    return [r[0] for r in con.execute("SELECT DISTINCT metode_bayar FROM trips ORDER BY 1").fetchall()]
+    return [r[0] for r in con.cursor().execute("SELECT DISTINCT metode_bayar FROM trips ORDER BY 1").fetchall()]
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +102,11 @@ def query_kpi(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> dict[str, fl
 
 
 def query_ringkasan_borough(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -> pl.DataFrame:
-    """Statistik per borough penjemputan, termasuk median dan persentil 90 (QUANTILE_CONT)."""
+    """Statistik per borough penjemputan, termasuk perkiraan median dan persentil 90.
+
+    Memakai APPROX_QUANTILE karena QUANTILE_CONT menyimpan semua nilai tarif di memori,
+    terlalu besar untuk batas sekitar 1 GB di Streamlit Community Cloud.
+    """
     where, param = f.ke_sql()
     sql = f"""
         SELECT
@@ -108,8 +114,8 @@ def query_ringkasan_borough(con: duckdb.DuckDBPyConnection, f: Filter = SEMUA) -
             COUNT(*)                                     AS perjalanan,
             ROUND(SUM(total), 2)                         AS pendapatan,
             ROUND(AVG(tarif), 2)                         AS rata_tarif,
-            ROUND(QUANTILE_CONT(tarif, 0.5), 2)          AS median_tarif,
-            ROUND(QUANTILE_CONT(tarif, 0.9), 2)          AS p90_tarif,
+            ROUND(APPROX_QUANTILE(tarif, 0.5), 2)        AS median_tarif,
+            ROUND(APPROX_QUANTILE(tarif, 0.9), 2)        AS p90_tarif,
             ROUND(AVG(jarak_mil), 2)                     AS rata_jarak,
             ROUND(AVG(durasi_menit), 2)                  AS rata_durasi,
             ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS persen_perjalanan

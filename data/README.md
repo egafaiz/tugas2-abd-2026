@@ -14,6 +14,7 @@ Folder ini digunakan untuk menempatkan dataset yang dipakai dalam dashboard anal
 - **Sumber Data:** https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
 - **Ukuran File Mentah:** ± 300 MB (6 file Parquet bulanan, ± 50 MB per bulan) + `taxi_zone_lookup.csv` (± 12 KB)
 - **Jumlah Baris:** ± 20 juta baris (± 3 juta perjalanan per bulan), jauh di atas syarat minimal 1 juta baris
+- **Dataset Olahan:** https://huggingface.co/datasets/Fitruy/nyc-taxi-2024 (19.657.682 baris setelah dibersihkan, 378 MB)
 - **Format File:** Parquet (data perjalanan) dan CSV (lookup zona)
 
 ---
@@ -49,17 +50,17 @@ lokal. Unggah hasil build ke HuggingFace Datasets (gratis), lalu set `HF_DATASET
 ```bash
 pip install -U huggingface_hub
 hf auth login                                   # token tipe Write
-hf upload USERNAME_HF/nyc-taxi-2024 data/processed . --repo-type dataset
+hf upload Fitruy/nyc-taxi-2024 data/processed . --repo-type dataset
 ```
 
 Di laptop:
 
 ```powershell
-$env:HF_DATASET = "USERNAME_HF/nyc-taxi-2024"
+$env:HF_DATASET = "Fitruy/nyc-taxi-2024"
 streamlit run app.py
 ```
 
-Di Streamlit Community Cloud, isi `HF_DATASET = "USERNAME_HF/nyc-taxi-2024"` pada
+Di Streamlit Community Cloud, isi `HF_DATASET = "Fitruy/nyc-taxi-2024"` pada
 **Advanced settings → Secrets**. Panduan lengkap: [`docs/deploy_streamlit_cloud.md`](../docs/deploy_streamlit_cloud.md).
 
 Struktur folder setelah semua langkah dijalankan:
