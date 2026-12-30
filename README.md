@@ -110,7 +110,7 @@ Kelompok kami beranggotakan 2 orang, jadi Ega merangkap **Repo & Deploy Maintain
 
 - **Live Dashboard (Streamlit Community Cloud):** https://nyc-taxi-2024.streamlit.app
 - **Dataset Olahan (HuggingFace Datasets):** https://huggingface.co/datasets/Fitruy/nyc-taxi-2024
-- **Video Presentasi (3–4 Menit):** belum diunggah
+- **Video Presentasi (3–4 Menit):** https://youtu.be/aPypuniLJp4
 
 ---
 
